@@ -1,0 +1,170 @@
+name: FStaffCore
+version: '1.1.0'
+main: com.freddyold.fstaffcore.FStaffCore
+api-version: '1.19'
+author: Freddyold
+description: Staff tools for Paper with animated menus, report review, sanctions, history and ranks.
+softdepend: [LuckPerms, PlaceholderAPI]
+
+commands:
+  fs:
+    description: Main FStaffCore command - toggle staff mode and access utility subcommands.
+    usage: /fs [subcomando]
+    aliases: [staffmode, fstaff]
+  fsc:
+    description: FStaffCore staff communication commands.
+    usage: /fsc [subcomando]
+  fban:
+    description: Ban a player permanently.
+    usage: /fban <jugador> <motivo>
+  ftempban:
+    description: Ban a player for a set duration.
+    usage: /ftempban <jugador> <duracion> <motivo>
+  fbanip:
+    description: Ban a player's IP address permanently.
+    usage: /fbanip <jugador> <motivo>
+  ftempbanip:
+    description: Ban a player's IP address for a set duration.
+    usage: /ftempbanip <jugador> <duracion> <motivo>
+  fmute:
+    description: Mute a player permanently.
+    usage: /fmute <jugador> <motivo>
+  ftempmute:
+    description: Mute a player for a set duration.
+    usage: /ftempmute <jugador> <duracion> <motivo>
+  fkick:
+    description: Kick an online player.
+    usage: /fkick <jugador> <motivo>
+  funban:
+    description: Remove a name ban.
+    usage: /funban <jugador> <motivo>
+  funmute:
+    description: Remove a mute.
+    usage: /funmute <jugador> <motivo>
+  report:
+    description: Submit a report using the menu or a written reason.
+    usage: /report [jugador] [motivo]
+
+permissions:
+  # ---- Base ----
+  fstaffmode.use:
+    description: Base permission to enter staff mode and use core features.
+    default: op
+  fstaffmode.freeze:
+    description: Allows freezing/unfreezing players.
+    default: op
+  fstaffmode.analyzer:
+    description: Allows using the 6-check analyzer tool.
+    default: op
+  fstaffmode.vanish:
+    description: Allows using normal vanish.
+    default: op
+  fstaffmode.supervanish:
+    description: Allows using super vanish, hidden from players and regular staff.
+    default: op
+  fstaffmode.hidevanished:
+    description: Syncs hidden-state visibility for staff without supervanish.
+    default: op
+  fstaffmode.esp:
+    description: Allows toggling ESP/tracers.
+    default: op
+  fstaffmode.invsee:
+    description: Allows viewing other players' inventories.
+    default: op
+  fstaffmode.sanciones:
+    description: Allows opening the sanctions GUI and using direct sanction commands (kick/mute/ban).
+    default: op
+  fstaffmode.sanciones.bypass-approval:
+    description: Skips the second-staff approval step on permanent bans - meant for senior staff, keeps the safety net for everyone else.
+    default: false
+  fstaffmode.creative.interact:
+    description: Lets staff toggle /fs build to place/break blocks and pick up/drop real items (e.g. for WorldEdit/FastAsyncWorldEdit work) while in staff mode - off by default for everyone except OP, but can be granted to specific staff via ranks/LuckPerms.
+    default: op
+  fstaffmode.teleport:
+    description: Allows teleporting to / summoning players.
+    default: op
+  fstaffmode.randomtp:
+    description: Allows random teleport to an online player.
+    default: op
+  fstaffmode.chat:
+    description: Allows using staff chat.
+    default: op
+  fstaffmode.alerta:
+    description: Allows sending alerts to all connected staff.
+    default: op
+  fstaffmode.notas:
+    description: Allows leaving/viewing notes on players.
+    default: op
+  fstaffmode.logs:
+    description: Allows consulting player logs/history.
+    default: op
+  fstaffmode.history.manage:
+    description: Permite editar motivos y revocar sanciones verificadas desde el historial.
+    default: op
+  fstaffmode.clearchat:
+    description: Allows clearing global chat.
+    default: op
+  fstaffmode.fakeleave.bypass:
+    description: Excludes this staff member from automatic fakeleave on entering staff mode.
+    default: op
+
+  # ---- Supervision (higher rank) ----
+  fstaffmode.supervise:
+    description: Allows viewing other staff members' logs, stats and sessions.
+    default: op
+  fstaffmode.watch:
+    description: Allows shadow-watching another staff member's actions live.
+    default: op
+  fstaffmode.auditlog:
+    description: Allows viewing the global staff audit log.
+    default: op
+  fstaffmode.diagnostics:
+    description: Allows viewing local plugin diagnostics.
+    default: op
+
+  # ---- Configuration (top-level, separate LuckPerms node) ----
+  fstaffmode.config:
+    description: Allows opening and editing the plugin configuration GUI. Grant carefully - separate from admin.
+    default: op
+
+  # ---- Training / read-only mode ----
+  fstaffmode.trainee:
+    description: Read-only staff mode - can view the GUI and data but cannot execute real actions.
+    default: false
+
+  # ---- Rank creator ----
+  fstaffmode.ranks:
+    description: Create/edit ranks and permissions from the in-game GUI (uses LuckPerms if present, standalone otherwise).
+    default: op
+
+  # ---- Full access ----
+  fstaffmode.admin:
+    description: Full access to all FStaffCore features and admin commands (reload, restore, debug).
+    default: op
+    children:
+      fstaffmode.use: true
+      fstaffmode.freeze: true
+      fstaffmode.analyzer: true
+      fstaffmode.vanish: true
+      fstaffmode.supervanish: true
+      fstaffmode.hidevanished: true
+      fstaffmode.esp: true
+      fstaffmode.invsee: true
+      fstaffmode.sanciones: true
+      fstaffmode.sanciones.bypass-approval: true
+      fstaffmode.creative.interact: true
+      fstaffmode.teleport: true
+      fstaffmode.randomtp: true
+      fstaffmode.chat: true
+      fstaffmode.alerta: true
+      fstaffmode.notas: true
+      fstaffmode.logs: true
+      fstaffmode.history.manage: true
+      fstaffmode.clearchat: true
+      fstaffmode.fakeleave.bypass: true
+      fstaffmode.supervise: true
+      fstaffmode.watch: true
+      fstaffmode.auditlog: true
+      fstaffmode.diagnostics: true
+      fstaffmode.config: true
+      fstaffmode.ranks: true

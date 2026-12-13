@@ -1,0 +1,217 @@
+# ============================================================
+# FStaffCore 1.1.0 | Centro de operaciones de Freddyold
+# ============================================================
+# /fs config abre el editor. /fs reload valida y aplica el yml.
+# Elige una categoria y despues la tarea que quieres ajustar.
+# Izquierdo alterna ON/OFF; derecho abre detalles y restablecer.
+# Ajustes avanzados muestra el catalogo completo de cada categoria.
+# Numeros: flechas. Materiales y posiciones: selector. Listas: elemento a elemento.
+# Cambios delicados y eliminaciones mantienen la confirmacion.
+# Los mensajes estan en lang/es.yml y lang/en.yml (MiniMessage).
+# Un cambio invalido no sustituye la configuracion en uso.
+# Antes de guardar se conservan hasta diez copias en config-backups.
+# No borres la base de datos ni los archivos de idioma para actualizar.
+config-version: 1
+
+# Identidad y privacidad. El rol del staff no se muestra al publico.
+general:
+  default-language: es
+  auto-fakeleave-on-enter: true
+  staff-indicator-prefix: ''
+  staff-indicator-public: false
+
+# Estilo compartido. Los materiales deben existir en tu servidor.
+gui:
+  click-cooldown-ms: 250
+  theme:
+    frame-material: BLACK_STAINED_GLASS_PANE
+    accent-material: CYAN_STAINED_GLASS_PANE
+    glow-active: true
+    # Dos destellos recorren solo el marco. 20 ticks = 1 segundo.
+    animate-borders: true
+    motion-interval-ticks: 6
+    pulse-material: LIGHT_BLUE_STAINED_GLASS_PANE
+    click-sounds: true
+  auto-refresh:
+    enabled: true
+    interval-ticks: 40
+  history:
+    allow-management: true
+    glow-selected: true
+    lore-line-width: 48
+    frame-material: BLACK_STAINED_GLASS_PANE
+    filter-material: HOPPER
+  # Deja title, name y lore vacios para usar el idioma de cada staff.
+  # Las posiciones son 0-53; botones entre 9-44, sin los bordes.
+  # No repitas posiciones de botones habilitados.
+  panel:
+    title: ''
+    buttons:
+      freeze: {enabled: true, slot: 10, material: ICE, name: '', lore: []}
+      analyzer: {enabled: true, slot: 11, material: CLOCK, name: '', lore: []}
+      invsee: {enabled: true, slot: 12, material: CHEST, name: '', lore: []}
+      vanish: {enabled: true, slot: 13, material: GRAY_DYE, name: '', lore: []}
+      supervanish: {enabled: true, slot: 14, material: ENDER_EYE, name: '', lore: []}
+      randomtp: {enabled: true, slot: 15, material: ENDER_PEARL, name: '', lore: []}
+      sanctions: {enabled: true, slot: 16, material: BOOK, name: '', lore: []}
+      history: {enabled: true, slot: 22, material: ENDER_CHEST, name: '', lore: []}
+      reports: {enabled: true, slot: 23, material: BELL, name: '', lore: []}
+      supervision: {enabled: true, slot: 24, material: WRITTEN_BOOK, name: '', lore: []}
+      esp: {enabled: true, slot: 28, material: ENDER_EYE, name: '', lore: []}
+      build: {enabled: true, slot: 29, material: BRICKS, name: '', lore: []}
+      ranks: {enabled: true, slot: 30, material: NAME_TAG, name: '', lore: []}
+      config: {enabled: true, slot: 31, material: COMPARATOR, name: '', lore: []}
+      diagnostics: {enabled: true, slot: 32, material: REDSTONE_TORCH, name: '', lore: []}
+
+# Un solo bloque propio de inicio. No oculta avisos ni errores reales.
+# Variables: version, server, minecraft, java, storage, ranks,
+# placeholderapi y startup_ms. Los colores usan MiniMessage.
+console:
+  colors: true
+  startup-banner:
+    - '<dark_gray>========================================================'
+    - '<green>   ______ ____   ____'
+    - '<green>  |  ___/ ___| / ___|  <gold><bold>FStaffCore</bold> <white>v{version}'
+    - '<green>  | |_  \\___ \\| |      <gray>Staff Suite <dark_gray>/ <white>Freddyold'
+    - '<green>  |  _|  ___) | |___   <green><bold>ACTIVO</bold> <gray>- {startup_ms} ms'
+    - '<green>  |_|   |____/ \\____|'
+    - '<dark_gray>--------------------------------------------------------'
+    - '<gray>  Servidor <dark_gray>: <white>{server} <gray>| <white>{minecraft}'
+    - '<gray>  Java     <dark_gray>: <white>{java} <gray>| Datos: <aqua>{storage}'
+    - '<gray>  Rangos   <dark_gray>: <yellow>{ranks}'
+    - '<gray>  PAPI     <dark_gray>: <yellow>{placeholderapi}'
+    - '<dark_gray>========================================================'
+
+# La inspeccion silenciosa es de solo lectura y respeta protecciones.
+vanish:
+  dye-color-on: LIME_DYE
+  dye-color-off: GRAY_DYE
+  silent-peek:
+    enabled: true
+    chat-notification: true
+
+# Al desconectar congelado, el boton solo llega a quien lo congelo.
+# auto: true aplica un ban permanente por consola; revisa motivo y apelacion.
+freeze:
+  block-commands-while-frozen: true
+  allowed-commands: [help, msg]
+  sound-on-freeze: BLOCK_GLASS_BREAK
+  sound-on-unfreeze: BLOCK_NOTE_BLOCK_PLING
+  give-blindness: false
+  disconnect-ban:
+    enabled: false
+    auto: false
+    reason: 'Desconexion mientras estaba congelado'
+    appeal: 'Si fue un error, presenta una apelacion con el staff.'
+
+# direct = solo quien congelo; radius = staff cercano con permiso.
+freeze-chat:
+  enabled: true
+  mode: direct
+  radius-blocks: 10.0
+
+# Usa colores con &. {time} no necesita PlaceholderAPI.
+# Otras variables de PlaceholderAPI solo funcionan si esta instalado.
+freeze-scoreboard:
+  enabled: true
+  update-interval-ticks: 20
+  title: '&b&lREVISION EN CURSO'
+  lines:
+    - '&8----------------'
+    - '&fTiempo: &b{time}'
+    - '&7Habla con el staff'
+    - '&7No te desconectes'
+    - '&8----------------'
+
+# Son indicadores para revisar, no pruebas automaticas para sancionar.
+analyzer:
+  checks:
+    ping: true
+    cps: true
+    knockback: true
+    speed: true
+    rotation: true
+    reaction-time: true
+  cooldown-seconds: 5
+  buffer-seconds: 3
+
+supervision:
+  daily-summary-enabled: true
+  daily-summary-channel: staffchat
+  duplicate-investigation-alert: true
+  watch-mode-enabled: true
+
+# El motivo interno queda para staff. El publico se usa en los anuncios.
+# En el menu se agregan motivos y duraciones de uno en uno, sin escribir YAML.
+sanctions:
+  staff-notifications: true
+  double-confirm-permaban: true
+  predefined-reasons:
+    - internal: 'Uso de trampas (hacks)'
+      public: 'Trampas'
+    - internal: 'Toxicidad / lenguaje ofensivo'
+      public: 'Comportamiento toxico'
+    - internal: 'Grief / destruccion no autorizada'
+      public: 'Grief'
+  predefined-durations: [1h, 1d, 7d, 30d, permanent]
+
+# Estos cambios afectan a la proxima entrega del kit, no al inventario real.
+# El hacha mantiene su nombre original, solo lore de WorldEdit y ningun comando.
+kit:
+  lock-inventory: true
+  items:
+    teleport-compass: {enabled: true, slot: 0}
+    freeze: {enabled: true, slot: 1}
+    random-tp-head: {enabled: true, slot: 2}
+    vanish-dye: {enabled: true, slot: 4}
+    build-axe: {enabled: true, slot: 6}
+    analyzer: {enabled: true, slot: 7}
+    invsee-chest: {enabled: true, slot: 8}
+
+# SQLite es el unico almacenamiento implementado en esta version.
+# Las integraciones se pueden activar o desactivar al recargar.
+integrations:
+  placeholderapi: true
+  public-api: true
+  storage-type: sqlite
+
+# Estadisticas anonimas de bStats. Un cambio requiere reiniciar el plugin.
+metrics:
+  enabled: true
+
+undo:
+  window-seconds: 10
+
+# Particulas privadas, solo en el mismo mundo y dentro del radio indicado.
+# Usa particulas sin datos extra, como SPELL_WITCH, END_ROD o TOTEM.
+investigation:
+  markers-enabled: true
+  marker-particle: SPELL_WITCH
+  marker-interval-ticks: 20
+  max-distance-blocks: 128.0
+esp:
+  marker-particle: END_ROD
+  marker-interval-ticks: 10
+  max-distance-blocks: 128.0
+
+# Detalles privados y solo cosmeticos. El primer interruptor apaga todos.
+# Nunca otorgan rangos, permisos, efectos de pocion ni ventajas de juego.
+# Las particulas van apagadas para que no aparezcan sobre tu cabeza.
+easter-egg:
+  freddyold-enabled: true
+  freddyold-chat-message: true
+  freddyold-actionbar: true
+  freddyold-title: true
+  freddyold-sound-enabled: true
+  freddyold-join-welcome: true
+  freddyold-profile-badge: true
+  # Frases cortas en el chat; cada guino sale una sola vez por cuenta e IP.
+  freddyold-secret-phrases: true
+  freddyold-particles-enabled: false
+  freddyold-particle: TOTEM
+  freddyold-sound: BLOCK_NOTE_BLOCK_PLING
+  freddyold-console-whisper: false
+
+reports:
+  cooldown-seconds: 60
+  notify-sound: BLOCK_NOTE_BLOCK_BELL

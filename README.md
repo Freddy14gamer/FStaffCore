@@ -1,2 +1,85 @@
-# FStaffCore
-Moderación para Paper 1.20.4 con menús animados, bandeja de reportes, historial, rangos y sanciones. Java 17, SQLite y soporte en español e inglés.
+# FStaffCore 1.1.0
+
+**Moderación para servidores Paper 1.20.4** · Java 17 · SQLite · Español e inglés
+
+FStaffCore conecta el reporte de un jugador con el trabajo del moderador. El jugador recibe un número de caso cuando SQLite confirma el registro. El equipo puede consultar el historial y el inventario desde la ficha, volver a la bandeja y dejar constancia de quién atendió el reporte. Cerrar un caso y sancionar son acciones independientes.
+
+[Descargas](https://github.com/Freddy14gamer/FStaffCore/releases) · [Cambios de la versión](CAMBIOS-1.1.0.md) · [Configuración](src/main/resources/config.yml) · [Comandos y permisos](src/main/resources/plugin.yml)
+
+## Instalación y actualización
+
+1. Detén el servidor. Si utilizas una versión anterior, guarda una copia del JAR y de toda la carpeta `plugins/FStaffCore/`, incluida `fstaffcore.db`.
+2. Coloca **un solo JAR** en `plugins/`. Retira el de la versión anterior y conserva la carpeta de datos.
+3. Inicia el servidor con Java 17. Comprueba el inicio de FStaffCore en la consola y abre `/fs panel` con una cuenta autorizada.
+4. En un servidor de pruebas, envía un reporte, revisa la bandeja y reinicia para comprobar la persistencia antes de actualizar producción.
+
+| Archivo | Servidor de destino |
+| --- | --- |
+| `FStaffCore-1.1.0-universal.jar` | macOS Intel o Apple Silicon, Windows y Linux. Recomendado si tienes dudas. |
+| `FStaffCore-1.1.0.jar` | Compilación reducida para Linux x86_64 con glibc. |
+
+Ambos paquetes incluyen el controlador SQLite y bStats. Puedes desactivar las métricas con `metrics.enabled: false` antes del arranque. LuckPerms y PlaceholderAPI son opcionales. Esta versión usa SQLite y se compila contra la API de Paper 1.20.4. La compatibilidad con Folia, Spigot puro y otras versiones de Paper queda por verificar.
+
+## Flujo de moderación
+
+| Comando | Función |
+| --- | --- |
+| `/report` | Elige un jugador visible, una de seis categorías o un motivo escrito. Revisa el contenido antes de enviar. |
+| `/report Alex` | Abre el formulario para un jugador conectado. |
+| `/report Alex Mensajes repetidos` | Registra directamente el motivo. |
+| `/fs` y `/fs panel` | Activa o desactiva el modo staff y abre el panel, respectivamente. |
+| `/fs reportes` o `/fs reports` | Busca por autor, jugador o ID. Alterna entre pendientes, resueltos y descartados. |
+| `/fs reportes chat` | Muestra los diez pendientes más recientes en el chat. |
+| `/fs historial Alex` | Abre el expediente con filtros y navegación entre entradas. |
+| `/fs sanciones Alex` | Revisa tipo, duración, motivos, anuncio y confirmación. |
+| `/fs config` y `/fs rangos` | Filtra opciones personalizadas y revisa permisos sensibles. |
+| `/fs idioma en` y `/fs idioma es` | Cambia el idioma del moderador. |
+
+Cada autor puede tener hasta cinco reportes pendientes y uno por jugador. La espera predeterminada entre envíos aceptados es de 60 segundos. Si dos moderadores intentan cerrar el mismo reporte, solo se guarda la primera decisión. La ruta directa `/fs reportes resolver 42` cierra el caso indicado sin pasar por la confirmación visual.
+
+## Permisos y privacidad
+
+- El formulario `/report` es público. El selector omite jugadores ocultos y datos internos como el mundo y la latencia.
+- `fstaffmode.use` permite abrir el panel y consultar la bandeja. El permiso `fstaffmode.trainee` restringe las decisiones de moderación.
+- La inspección de inventario requiere `fstaffmode.invsee`. El historial requiere `fstaffmode.logs` y su gestión exige permisos adicionales, entre ellos `fstaffmode.history.manage`.
+- `fstaffmode.sanciones`, `fstaffmode.config` y `fstaffmode.ranks` controlan las herramientas correspondientes. Asigna cada permiso solo al personal que lo necesite.
+- Los nuevos bloqueos y expulsiones muestran el motivo público. Los bloqueos anteriores mantienen el texto ya registrado en el servidor. Protege los permisos de historial, las copias de seguridad y el acceso a SQLite.
+
+## Panel y accesibilidad
+
+El panel muestra la latencia, los jugadores visibles y las acciones disponibles. Cada moderador puede desactivar los sonidos o el movimiento durante su sesión. Una tarea compartida anima únicamente los elementos decorativos y se detiene al cerrar el último menú animado.
+
+```yaml
+gui:
+  theme:
+    animate-borders: true
+    motion-interval-ticks: 6
+    pulse-material: LIGHT_BLUE_STAINED_GLASS_PANE
+    click-sounds: true
+```
+
+Edita las claves existentes en `config.yml`. El intervalo admite de 5 a 40 ticks. A 20 ticks por segundo, el valor predeterminado equivale a 0,3 segundos. Usa `/fs reload` después de cambiar el tema.
+
+## Compilar y probar
+
+Con JDK 17 y Maven 3.9, ejecuta desde la raíz del proyecto en macOS o Linux lo siguiente.
+
+```sh
+mvn -B -ntp -P universal clean package
+mvn -B -ntp -P universal -Dfstaffcore.artifact="$PWD/target/FStaffCore-1.1.0-universal.jar" test
+```
+
+El primer comando genera el JAR en `target/`. El segundo activa también las dos pruebas que necesitan el archivo empaquetado. Para la variante reducida se utiliza `mvn -B -ntp clean package`. Guarda antes el JAR universal fuera de `target/`.
+
+La validación de 1.1.0 incluyó 197 pruebas con JUnit, MockBukkit y SQLite. La prueba de integración recorre el formulario, la bandeja, el inventario de solo lectura, el historial y la resolución del caso. MockBukkit simula el servidor y adapta los títulos de inventario a texto plano. El aspecto visual y el comportamiento con otros plugins requieren una prueba en un cliente conectado a Paper.
+
+## Código
+
+- [Interfaz](src/main/java/com/freddyold/fstaffcore/gui) contiene las vistas, los eventos de inventario y los efectos de menú.
+- [Reportes](src/main/java/com/freddyold/fstaffcore/reports) valida envíos, visibilidad, tiempos de espera y notificaciones.
+- [Persistencia](src/main/java/com/freddyold/fstaffcore/storage) ejecuta consultas preparadas en un trabajador dedicado. Los repositorios encapsulan la paginación y los cambios de estado.
+- [Pruebas](src/test/java/com/freddyold/fstaffcore) cubren las reglas de autorización, migración, navegación y empaquetado.
+
+**Autor** · Freddyold · [Ficha de FStaffCore en SpigotMC](https://www.spigotmc.org/resources/fstaffcore.138986/)
+
+El flujo de reportes tomó como referencia funcional [AdvancedStaff de NikV2](https://github.com/NikV2/AdvancedStaff). La implementación utiliza los menús, servicios y almacenamiento de FStaffCore. El proyecto de referencia y su JAR se mantienen separados.

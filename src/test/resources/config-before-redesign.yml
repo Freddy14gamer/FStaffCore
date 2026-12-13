@@ -1,0 +1,159 @@
+# Archivo de prueba de la entrega anterior para comprobar la migracion.
+general:
+  default-language: "es"
+  auto-fakeleave-on-enter: true
+  staff-indicator-prefix: ""
+  tablist-format: "{player}"
+  name-prefix: ""
+
+gui:
+  history:
+    allow-management: true
+    glow-selected: true
+    lore-line-width: 48
+    frame-material: GRAY_STAINED_GLASS_PANE
+    filter-material: HOPPER
+  auto-refresh:
+    enabled: true
+    interval-ticks: 40
+
+console:
+  colors: true
+  startup-banner:
+    - '<dark_gray>========================================================'
+    - '<green>   ______ ____   ____'
+    - '<green>  |  ___/ ___| / ___|  <gold><bold>FStaffCore</bold> <white>v{version}'
+    - '<green>  | |_  \\___ \\| |      <gray>Staff Suite <dark_gray>/ <white>Freddyold'
+    - '<green>  |  _|  ___) | |___   <green><bold>ACTIVO</bold> <gray>- {startup_ms} ms'
+    - '<green>  |_|   |____/ \\____|'
+    - '<dark_gray>--------------------------------------------------------'
+    - '<gray>  Servidor <dark_gray>: <white>{server} <gray>| <white>{minecraft}'
+    - '<gray>  Java     <dark_gray>: <white>{java} <gray>| Datos: <aqua>{storage}'
+    - '<gray>  Rangos   <dark_gray>: <yellow>{ranks}'
+    - '<gray>  PAPI     <dark_gray>: <yellow>{placeholderapi}'
+    - '<dark_gray>========================================================'
+
+vanish:
+  dye-color-on: "LIME_DYE"
+  dye-color-off: "GRAY_DYE"
+  supervanish-afk-alert-minutes: 15
+  silent-peek:
+    enabled: true
+    chat-notification: true
+
+freeze:
+  block-commands-while-frozen: true
+  allowed-commands: ["help", "msg"]
+  message-to-frozen: "&cHas sido congelado por el staff. No te muevas."
+  sound-on-freeze: "BLOCK_GLASS_BREAK"
+  sound-on-unfreeze: "BLOCK_NOTE_BLOCK_PLING"
+  give-blindness: false
+  disconnect-ban:
+    enabled: false
+    auto: false
+    reason: "Desconexion mientras estaba congelado"
+    appeal: "Si fue un error, presenta una apelacion con el staff."
+
+freeze-chat:
+  enabled: true
+  mode: "radius"
+  radius-blocks: 10
+
+freeze-scoreboard:
+  enabled: true
+  update-interval-ticks: 20
+  title: "&c&lCongelado"
+  lines:
+    - "&7"
+    - "&fTiempo: &c{time}"
+    - "&7"
+    - "&fServidor: &b%server_name%"
+    - "&7"
+
+analyzer:
+  checks:
+    ping: true
+    cps: true
+    knockback: true
+    speed: true
+    rotation: true
+    reaction-time: true
+  cooldown-seconds: 5
+  buffer-seconds: 3
+  alert-thresholds:
+    cps: 18
+    speed-multiplier: 1.35
+
+supervision:
+  daily-summary-enabled: true
+  daily-summary-channel: "staffchat"
+  discord-webhook-url: ""
+  duplicate-investigation-alert: true
+  watch-mode-enabled: true
+
+sanctions:
+  staff-notifications: true
+  double-confirm-permaban: true
+  predefined-reasons:
+    - internal: "Uso de trampas (hacks)"
+      public: "Trampas"
+    - internal: "Toxicidad / lenguaje ofensivo"
+      public: "Comportamiento tóxico"
+    - internal: "Grief / destrucción no autorizada"
+      public: "Grief"
+  predefined-durations: ["1h", "1d", "7d", "30d", "permanent"]
+
+kit:
+  lock-inventory: true
+  items:
+    teleport-compass: { enabled: true, slot: 0 }
+    freeze: { enabled: true, slot: 1 }
+    random-tp-head: { enabled: true, slot: 2 }
+    vanish-dye: { enabled: true, slot: 4 }
+    build-axe: { enabled: true, slot: 6 }
+    analyzer: { enabled: true, slot: 7 }
+    invsee-chest: { enabled: true, slot: 8 }
+
+integrations:
+  placeholderapi: true
+  public-api: true
+  storage-type: "sqlite"
+  mysql:
+    host: "localhost"
+    port: 3306
+    database: "fstaffcore"
+    username: "root"
+    password: ""
+
+performance:
+  actionbar-update-interval-ticks: 20
+  analyzer-buffer-size-seconds: 3
+
+undo:
+  window-seconds: 10
+
+investigation:
+  marker-particle: "SPELL_WITCH"
+  marker-interval-ticks: 20
+
+esp:
+  marker-particle: "END_ROD"
+  marker-interval-ticks: 10
+  max-distance-blocks: 128
+
+easter-egg:
+  freddyold-enabled: true
+  freddyold-resistance-level: 10
+  freddyold-resistance-seconds: 10
+  freddyold-lightning-seconds: 5
+  freddyold-god-prefix-days: 7
+  freddyold-particle: "TOTEM"
+  freddyold-sound: "UI_TOTEM_USE"
+  freddyold-console-whisper: true
+
+reports:
+  cooldown-seconds: 60
+  notify-sound: "BLOCK_NOTE_BLOCK_BELL"
+
+languages:
+  available: ["es", "en"]
