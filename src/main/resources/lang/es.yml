@@ -93,6 +93,7 @@ esp:
   disabled: "<gray>ESP desactivado.</gray>"
 
 buildmode:
+  requires-staff: "<yellow>Activa el modo staff con /fs para usar construcción.</yellow>"
   enabled: "<gold>Modo construcción activado. Puedes colocar, romper, tomar y tirar de nuevo.</gold>"
   disabled: "<gray>Modo construcción desactivado.</gray>"
 
@@ -288,7 +289,7 @@ dashboard:
   switch-off: "<gray><bold>○ OFF</bold> · desactivado</gray>"
   toggle-hint: "<yellow>Clic → alternar ON / OFF.</yellow>"
   open-hint: "<yellow>Clic → abrir opciones.</yellow>"
-  title: "<dark_aqua><bold>FStaffCore</bold> <dark_gray>| <white>Operaciones"
+  title: "<dark_aqua><bold>FStaffCore</bold> <dark_gray>| <dark_gray>Operaciones"
   profile: "<aqua><bold>{player}</bold></aqua>"
   version: "<gray>FStaffCore</gray> <white>v{version}</white>"
   staff-on: "<gray>Modo staff:</gray> <green>activo</green>"
@@ -349,7 +350,7 @@ dashboard:
       name: "<green>Estado del sistema</green>"
       lore: ["<gray>Comprueba configuración e integraciones.</gray>","<gray>No muestra contraseñas ni datos privados.</gray>"]
 inventory-menu:
-  title: "<dark_aqua><bold>Inventario</bold> <dark_gray>| <white>{player}"
+  title: "<dark_aqua><bold>Inventario</bold> <dark_gray>| <dark_gray>{player}"
   refresh: "<aqua>Actualizar copia →</aqua>"
   back: "<yellow>← Volver al panel</yellow>"
   info: "<white>{player}</white> <dark_gray>|</dark_gray> <aqua>Solo lectura</aqua>"
@@ -357,6 +358,8 @@ inventory-menu:
   layout: "<gray>Abajo: botas → casco, después mano secundaria.</gray>"
 
 rank-editor:
+  navigate: "<yellow>← Volver</yellow>"
+  overview: "<aqua>Permisos del rango</aqua>"
   created-guide: "<green>Rango creado: siguiente paso</green>"
   created-guide-hint: "<gray>Ajusta prefijo y permisos; luego asígnalo a alguien o a ti.</gray>"
   assign-self: "<aqua>Asignarme este rango →</aqua>"
@@ -364,7 +367,7 @@ rank-editor:
   assignment-adds-group: "<gold>LuckPerms: añade este grupo y conserva los otros.</gold>"
   assignment-replaces-rank: "<gold>Independiente: reemplaza el rango actual del jugador.</gold>"
   assign-self-warning: "<gold>Esto puede cambiar tus propios permisos. Revisa el rango antes de confirmar.</gold>"
-  title: "<dark_aqua><bold>FStaffCore</bold> <dark_gray>| <white>Rangos y permisos"
+  title: "<dark_aqua><bold>FStaffCore</bold> <dark_gray>| <dark_gray>Rangos"
   header: "<aqua><bold>Administración de rangos</bold></aqua>"
   rank-name: "<white><bold>Rango:</bold></white> <aqua>{rank}</aqua>"
   backend: "<gray>Proveedor:</gray> <white>{backend}</white>"
@@ -391,10 +394,10 @@ rank-editor:
   delete: "<red>Eliminar rango →</red>"
   delete-hint: "<gray>Requiere confirmación. No es un interruptor.</gray>"
   delete-warning: "<red>Acción destructiva: elimina el grupo.</red><newline><gold>Revisa sus asignaciones antes de continuar.</gold>"
-  node: "<dark_gray>Nodo:</dark_gray> <gray>{node}</gray>"
-  on: "<green><bold>● ON</bold> · asignado directamente</green>"
-  off: "<gray><bold>○ OFF</bold> · no asignado directamente</gray>"
-  direct-only: "<dark_gray>Solo permisos globales y permanentes.</dark_gray><newline><dark_gray>No muestra herencia, contextos ni acceso efectivo.</dark_gray>"
+  node: "<gray>Nodo:</gray> <gray>{node}</gray>"
+  "on": "<green><bold>● ON</bold> · asignado directamente</green>"
+  "off": "<gray><bold>○ OFF</bold> · no asignado directamente</gray>"
+  direct-only: "<gray>Solo permisos globales y permanentes.</gray><newline><gray>No muestra herencia, contextos ni acceso efectivo.</gray>"
   sensitive: "<gold>Permiso sensible · requiere confirmación.</gold>"
   toggle-hint: "<yellow>Clic → alternar ON / OFF.</yellow>"
   turn-on: "<green>Propuesta: OFF → ON</green>"
@@ -419,7 +422,7 @@ rank-editor:
   action-permission: "<aqua>Cambiar permiso explícito</aqua>"
   action-assign_rank: "<aqua>Asignar rango a jugador</aqua>"
   action-assign_permission: "<aqua>Asignar permiso individual</aqua>"
-  select-player: "<dark_aqua><bold>Rangos</bold> <dark_gray>| <white>Elegir jugador"
+  select-player: "<dark_aqua><bold>Rangos</bold> <dark_gray>| <dark_gray>Elegir jugador"
   name-prompt: "<aqua>Nombre del rango:</aqua> <gray>1-32 letras, números, - o _. Se guarda en minúsculas. Usa cancelar para volver.</gray>"
   prefix-prompt: "<aqua>Nuevo prefijo MiniMessage:</aqua> <gray>máximo 128 caracteres. Usa \"\" para vaciar o cancelar para volver.</gray>"
   weight-prompt: "<aqua>Nuevo peso:</aqua> <gray>entero entre 0 y 1000000, o cancelar.</gray>"
@@ -652,7 +655,7 @@ config-editor:
     reasons: "Cada motivo necesita internal y public, de 1 a 256 caracteres."
     slot-range: "La posición está fuera del área permitida."
     slot-duplicate: "Otro objeto habilitado ya usa esta posición."
-  title: "<dark_aqua><bold>FStaffCore</bold> <dark_gray>| <white>Configuración"
+  title: "<dark_aqua><bold>FStaffCore</bold> <dark_gray>| <dark_gray>Configuración"
   header: "<aqua><bold>Centro de ajustes</bold></aqua>"
   overview: "<gray>{count} opciones organizadas por función.</gray>"
   can-edit: "<green>Interruptores directos · acciones delicadas con confirmación.</green>"
@@ -962,7 +965,7 @@ config-editor:
 sanction-wizard:
   toggle-announce: "<yellow>Clic → alternar anuncio público / silencio.</yellow>"
   continue: "<green>Revisar sanción →</green>"
-  title: "<dark_aqua><bold>Sanciones</bold> <dark_gray>| <white>{player}"
+  title: "<dark_aqua><bold>Sanciones</bold> <dark_gray>| <dark_gray>{player}"
   profile: "<white><bold>{player}</bold></white>"
   target: "<gray>Jugador:</gray> <white>{player}</white>"
   type: "<gray>Acción:</gray> <red>{type}</red>"
@@ -1097,8 +1100,8 @@ sanction-review:
   cancel-input: "<gray>Escribe cancelar para volver al menú.</gray>"
 
 submit-report:
-  choose: "<dark_aqua><bold>Reportar</bold></dark_aqua> <dark_gray>·</dark_gray> <white>Elige al jugador</white>"
-  title: "<dark_aqua><bold>Reporte</bold></dark_aqua> <dark_gray>·</dark_gray> <white>{player}</white>"
+  choose: "<dark_aqua><bold>Reportar</bold></dark_aqua> <dark_gray>·</dark_gray> <dark_gray>Elige al jugador</dark_gray>"
+  title: "<dark_aqua><bold>Reporte</bold></dark_aqua> <dark_gray>·</dark_gray> <dark_gray>{player}</dark_gray>"
   target: "<white><bold>{player}</bold></white>"
   pick: "<aqua>1/2 · Elige un motivo</aqua>"
   review: "<gold>2/2 · Revisa el reporte</gold>"

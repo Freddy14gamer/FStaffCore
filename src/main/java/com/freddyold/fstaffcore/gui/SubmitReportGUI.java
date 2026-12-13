@@ -13,7 +13,6 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 
 /** El formulario público no consulta permisos del objetivo ni expone datos de moderación. */
 public final class SubmitReportGUI implements FStaffGuiHolder {
@@ -96,9 +95,7 @@ public final class SubmitReportGUI implements FStaffGuiHolder {
         next.setItem(BACK, ItemBuilder.of(Material.ARROW, text(reviewing ? "edit" : "back")));
         next.setItem(CLOSE, ItemBuilder.of(Material.BARRIER, text("cancel")));
         GuiFrame.apply(next);
-        for (int slot = 0; slot < 54; slot++) {
-            if (!Objects.equals(inventory.getItem(slot), next.getItem(slot))) inventory.setItem(slot, next.getItem(slot));
-        }
+        HistoryGuiLayout.updateChanged(inventory, next);
     }
 
     @Override public @NotNull Inventory getInventory() { return inventory; }

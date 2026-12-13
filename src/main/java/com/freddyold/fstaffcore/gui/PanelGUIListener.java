@@ -37,6 +37,10 @@ public final class PanelGUIListener implements Listener {
         }
         if (slot == 49) { PanelGUI.refresh(plugin, h); return; }
         PanelAction action = h.actions.get(slot);
+        if (action == PanelAction.BUILD && !plugin.staffMode().isInStaffMode(staff)) {
+            plugin.lang().send(staff,"buildmode.requires-staff");
+            return;
+        }
         if (action == null || !allowed(staff, action)) return;
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             if (staff.getOpenInventory().getTopInventory() != h.getInventory() || !allowed(staff, action)) return;

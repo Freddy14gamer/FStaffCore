@@ -1,10 +1,22 @@
-# FStaffCore 1.1.0
+# FStaffCore 1.1.1
 
 **Moderación para servidores Paper 1.20.4** · Java 17 · SQLite · Español e inglés
 
 FStaffCore conecta el reporte de un jugador con el trabajo del moderador. El jugador recibe un número de caso cuando SQLite confirma el registro. El equipo puede consultar el historial y el inventario desde la ficha, volver a la bandeja y dejar constancia de quién atendió el reporte. Cerrar un caso y sancionar son acciones independientes.
 
-[Descargas](https://github.com/Freddy14gamer/FStaffCore/releases) · [Cambios de la versión](CAMBIOS-1.1.0.md) · [Configuración](src/main/resources/config.yml) · [Comandos y permisos](src/main/resources/plugin.yml)
+[Descargas](https://github.com/Freddy14gamer/FStaffCore/releases) · [Cambios de la versión](CAMBIOS-1.1.1.md) · [Configuración](src/main/resources/config.yml) · [Comandos y permisos](src/main/resources/plugin.yml)
+
+## Recorrido visual
+
+[**Ver las 44 capturas y la reseña**](docs/REVIEW.md) · [Galería sin conexión](https://github.com/Freddy14gamer/FStaffCore/releases/download/v1.1.1/FStaffCore-1.1.1-Review.html)
+
+| Panel de operaciones | Bandeja de reportes |
+| --- | --- |
+| [![Panel](docs/capturas/42-minecraft.png)](docs/capturas/42-minecraft.png) | [![Caso](docs/capturas/18-caso.png)](docs/capturas/18-caso.png) |
+| **Revisión de sanciones** | **Rangos y permisos** |
+| [![Sanciones](docs/capturas/13-resumen.png)](docs/capturas/13-resumen.png) | [![Permisos](docs/capturas/23-permisos.png)](docs/capturas/23-permisos.png) |
+
+Las capturas proceden de un cliente Minecraft Java 1.20.4 conectado al servidor de ensayo. Se usaron cuentas ficticias. Las vistas de detalle muestran las ayudas sobre un fondo uniforme.
 
 ## Instalación y actualización
 
@@ -15,8 +27,8 @@ FStaffCore conecta el reporte de un jugador con el trabajo del moderador. El jug
 
 | Archivo | Servidor de destino |
 | --- | --- |
-| `FStaffCore-1.1.0-universal.jar` | macOS Intel o Apple Silicon, Windows y Linux. Recomendado si tienes dudas. |
-| `FStaffCore-1.1.0.jar` | Compilación reducida para Linux x86_64 con glibc. |
+| `FStaffCore-1.1.1-universal.jar` | macOS Intel o Apple Silicon, Windows y Linux. Recomendado si tienes dudas. |
+| `FStaffCore-1.1.1.jar` | Compilación reducida para Linux x86_64 con glibc. |
 
 Ambos paquetes incluyen el controlador SQLite y bStats. Puedes desactivar las métricas con `metrics.enabled: false` antes del arranque. LuckPerms y PlaceholderAPI son opcionales. Esta versión usa SQLite y se compila contra la API de Paper 1.20.4. La compatibilidad con Folia, Spigot puro y otras versiones de Paper queda por verificar.
 
@@ -66,12 +78,12 @@ Con JDK 17 y Maven 3.9, ejecuta desde la raíz del proyecto en macOS o Linux lo 
 
 ```sh
 mvn -B -ntp -P universal clean package
-mvn -B -ntp -P universal -Dfstaffcore.artifact="$PWD/target/FStaffCore-1.1.0-universal.jar" test
+mvn -B -ntp -P universal -Dfstaffcore.artifact="$PWD/target/FStaffCore-1.1.1-universal.jar" test
 ```
 
 El primer comando genera el JAR en `target/`. El segundo activa también las dos pruebas que necesitan el archivo empaquetado. Para la variante reducida se utiliza `mvn -B -ntp clean package`. Guarda antes el JAR universal fuera de `target/`.
 
-La validación de 1.1.0 incluyó 197 pruebas con JUnit, MockBukkit y SQLite. La prueba de integración recorre el formulario, la bandeja, el inventario de solo lectura, el historial y la resolución del caso. MockBukkit simula el servidor y adapta los títulos de inventario a texto plano. El aspecto visual y el comportamiento con otros plugins requieren una prueba en un cliente conectado a Paper.
+La versión 1.1.1 superó **202 pruebas automatizadas** y **53 comprobaciones en un servidor local de Paper 1.20.4**. La prueba final con dos moderadores confirmó que SQLite solo admite una decisión por caso. Consulta los [resultados y límites de la prueba](docs/PRUEBAS.md).
 
 ## Código
 

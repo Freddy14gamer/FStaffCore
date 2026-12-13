@@ -22,7 +22,8 @@ final class HistoryGuiLayout {
             ItemStack before = current.getItem(slot), after = prepared.getItem(slot);
             if (Objects.equals(before, after)) continue;
             // Conserva el fotograma actual al refrescar o cambiar de página.
-            if (before != null && after != null && GuiFrame.isDecoration(before) && GuiFrame.isDecoration(after)) continue;
+            if ((!(current.getHolder() instanceof InvseeGUIHolder) || slot >= 45)
+                    && GuiFrame.sameBase(before, after)) continue;
             current.setItem(slot, after);
         }
     }

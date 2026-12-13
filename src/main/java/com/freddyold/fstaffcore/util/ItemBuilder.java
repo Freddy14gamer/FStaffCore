@@ -10,7 +10,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import net.kyori.adventure.text.format.TextDecoration;
 
-import java.util.List;
+import java.util.ArrayList;
 
 /**
  * Small helper to build a named+lored ItemStack in one line. Used by every
@@ -60,8 +60,12 @@ public final class ItemBuilder {
             meta.displayName(mm.deserialize(miniMessageName).decoration(TextDecoration.ITALIC, false));
             meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES);
             if (loreLines.length > 0) {
-                meta.lore(List.of(loreLines).stream().map(line -> mm.deserialize("<gray>" + line + "</gray>")
-                        .decoration(TextDecoration.ITALIC, false)).toList());
+                var lines = new ArrayList<Component>();
+                for (String line : loreLines) {
+                    var styled = mm.deserialize("<gray>" + line + "</gray>").decoration(TextDecoration.ITALIC, false);
+                    LoreLines.append(lines, styled);
+                }
+                meta.lore(lines);
             }
             stack.setItemMeta(meta);
         }

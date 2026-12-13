@@ -62,6 +62,6 @@ public final class InvseeGUI {
                 plugin.lang().text(staff, "inventory-menu.snapshot"), plugin.lang().text(staff, "inventory-menu.layout")));
         next.setItem(53, ItemBuilder.of(Material.BARRIER, plugin.lang().text(staff, "dashboard.close")));
         com.freddyold.fstaffcore.util.GuiFrame.footer(next);
-        for (int slot = 0; slot < 54; slot++) if (!java.util.Objects.equals(next.getItem(slot), inv.getItem(slot))) inv.setItem(slot, next.getItem(slot));
+        HistoryGuiLayout.updateChanged(inv, next);
     }
 }

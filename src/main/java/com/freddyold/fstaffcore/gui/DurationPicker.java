@@ -10,7 +10,6 @@ import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import java.util.List;
-import java.util.Objects;
 import java.util.function.Consumer;
 
 /** Las duraciones de rangos usan la misma lista y cuadrícula que las sanciones. */
@@ -65,7 +64,6 @@ public final class DurationPicker {
         if (h.page > 0) next.setItem(48, ItemBuilder.of(Material.ARROW, p.lang().text(viewer, "sanction-wizard.previous")));
         if (h.page + 1 < h.pages) next.setItem(50, ItemBuilder.of(Material.ARROW, p.lang().text(viewer, "sanction-wizard.next")));
         GuiFrame.apply(next);
-        for (int slot = 0; slot < 54; slot++) if (!Objects.equals(next.getItem(slot), h.getInventory().getItem(slot)))
-            h.getInventory().setItem(slot, next.getItem(slot));
+        HistoryGuiLayout.updateChanged(h.getInventory(), next);
     }
 }

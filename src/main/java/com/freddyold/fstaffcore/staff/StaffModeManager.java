@@ -120,6 +120,7 @@ public class StaffModeManager {
             return;
         }
 
+        plugin.buildMode().clearOnQuit(player);
         player.getInventory().setContents(session.savedInventory());
         player.getInventory().setArmorContents(session.savedArmor());
         player.setGameMode(session.savedGameMode());
@@ -174,6 +175,7 @@ public class StaffModeManager {
             plugin.lang().send(player, "staffmode.resumed");
         } else {
             activeSessions.remove(player.getUniqueId());
+            plugin.buildMode().clearOnQuit(player);
             player.getInventory().setContents(session.savedInventory());
             player.getInventory().setArmorContents(session.savedArmor());
             player.setGameMode(session.savedGameMode());

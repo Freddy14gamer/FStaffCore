@@ -70,7 +70,17 @@ public class LangManager {
     }
 
     static boolean installDefaults(YamlConfiguration config, YamlConfiguration defaults) {
-        boolean missing = defaults.getKeys(true).stream().anyMatch(key -> !config.contains(key, true));
+        // YAML 1.1 interpreta on/off sin comillas como claves booleanas.
+        boolean migrated = false;
+        for (String key : List.of("on", "off")) {
+            String path = "rank-editor." + key;
+            String previous = "rank-editor." + key.equals("on");
+            if (!config.contains(path, true) && config.isString(previous)) {
+                config.set(path, config.getString(previous));
+                migrated = true;
+            }
+        }
+        boolean missing = migrated || defaults.getKeys(true).stream().anyMatch(key -> !config.contains(key, true));
         config.setDefaults(defaults);
         config.options().copyDefaults(true);
         return missing;

@@ -56,7 +56,7 @@ public final class RankGUI {
                 h.expectedPrefix = provider.getRankPrefix(h.rankName); h.expectedWeight = provider.getRankWeight(h.rankName);
                 var assigned = provider.getRankPermissions(h.rankName);
                 if (h.newlyCreated && editable) next.setItem(13, button(p, h, Material.PAPER, "created-guide", text(p, h, "created-guide-hint")));
-                else next.setItem(13, ItemBuilder.of(Material.SHIELD, text(p, h, "summary"),
+                else next.setItem(13, ItemBuilder.of(Material.SHIELD, text(p, h, "overview"),
                         text(p, h, "permission-count", "count", String.valueOf(assigned.size())),
                         sensitiveCount(p, h, assigned), text(p, h, "direct-only")));
                 next.setItem(20, button(p, h, Material.NAME_TAG, "prefix", text(p, h, "prefix-value", "prefix", AdminMenu.compact(h.expectedPrefix, 52)),
@@ -140,11 +140,11 @@ public final class RankGUI {
                         "confirm", AdminMenu.text(p, h.staff, "left-confirm")));
             }
         }
-        next.setItem(45, button(p, h, Material.ARROW, "back")); next.setItem(53, button(p, h, Material.BARRIER, "close"));
+        next.setItem(45, button(p, h, Material.ARROW, h.stage == RankGUIHolder.Stage.CONFIRM ? "back" : "navigate")); next.setItem(53, button(p, h, Material.BARRIER, "close"));
         if (h.busy) next.setItem(49, button(p, h, Material.CLOCK, "busy"));
         else if (h.lastOperationFailed) next.setItem(49, button(p, h, Material.RED_DYE, "failed"));
         GuiFrame.apply(next);
-        for (int slot = 0; slot < 54; slot++) if (!java.util.Objects.equals(next.getItem(slot), h.inventory.getItem(slot))) h.inventory.setItem(slot, next.getItem(slot));
+        HistoryGuiLayout.updateChanged(h.inventory, next);
     }
 
     private static GuiPage page(RankGUIHolder h, int count) { GuiPage page = GuiPage.of(count, h.page); h.page = page.page(); h.pages = page.pages(); return page; }

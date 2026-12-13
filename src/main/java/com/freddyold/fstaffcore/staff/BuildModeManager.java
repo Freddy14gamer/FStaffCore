@@ -26,7 +26,8 @@ public class BuildModeManager {
 
     /** Returns the new state after toggling, or null if the player lacks the permission entirely. */
     public Boolean toggle(Player player) {
-        if (!player.hasPermission("fstaffmode.creative.interact")) {
+        if (!plugin.staffMode().isInStaffMode(player) ||
+                !com.freddyold.fstaffcore.util.StaffAuthorization.canExecute(player,"fstaffmode.creative.interact")) {
             return null;
         }
         if (enabled.remove(player.getUniqueId())) {
@@ -38,7 +39,9 @@ public class BuildModeManager {
 
     /** Always false if the player doesn't currently hold the permission, even if they toggled it on earlier and lost the permission since. */
     public boolean isEnabled(Player player) {
-        return player.hasPermission("fstaffmode.creative.interact") && enabled.contains(player.getUniqueId());
+        return plugin.staffMode().isInStaffMode(player)
+                && com.freddyold.fstaffcore.util.StaffAuthorization.canExecute(player,"fstaffmode.creative.interact")
+                && enabled.contains(player.getUniqueId());
     }
 
     public void clearOnQuit(Player player) {

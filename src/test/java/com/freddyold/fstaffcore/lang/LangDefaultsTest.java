@@ -21,18 +21,32 @@ public class LangDefaultsTest {
         assertEquals("New default", saved.getString("sanctions.public-kick"));
         assertFalse(LangManager.installDefaults(saved, defaults));
     }
+    @Test public void migrateUnquotedPermissionLabelsWithoutOverwritingCustomText() throws Exception {
+        var old = new YamlConfiguration();
+        old.loadFromString("rank-editor:\n  on: custom-enabled\n  off: custom-disabled\n");
+        var defaults = new YamlConfiguration();
+        defaults.set("rank-editor.on","enabled");
+        defaults.set("rank-editor.off","disabled");
+        LangManager.installDefaults(old,defaults);
+        assertEquals("custom-enabled",old.getString("rank-editor.on"));
+        assertEquals("custom-disabled",old.getString("rank-editor.off"));
+        var roundTrip = YamlConfiguration.loadConfiguration(new java.io.StringReader(old.saveToString()));
+        assertEquals("custom-enabled",roundTrip.getString("rank-editor.on"));
+        assertEquals("custom-disabled",roundTrip.getString("rank-editor.off"));
+    }
+
     @Test public void bundledLanguagesAndConfigurationParseWithRequiredKeys() throws Exception {
         for (String code : new String[]{"es", "en"}) {
             try (var stream = getClass().getResourceAsStream("/lang/" + code + ".yml")) {
                 assertNotNull(stream);
                 var cfg = YamlConfiguration.loadConfiguration(new InputStreamReader(stream, StandardCharsets.UTF_8));
-                for (String key : new String[]{"history.title", "history.filter", "history.confirm", "history.saved",
+                for (String key : new String[]{"rank-editor.on", "rank-editor.off", "history.title", "history.filter", "history.confirm", "history.saved",
                         "history.state-yes", "history.state-no", "sanctions.staff-applied", "sanctions.public-tempban", "vanish.silent-container-peek"}) assertNotNull(key, cfg.getString(key));
             }
         }
         try (var stream = getClass().getResourceAsStream("/plugin.yml")) {
             var cfg = YamlConfiguration.loadConfiguration(new InputStreamReader(stream, StandardCharsets.UTF_8));
-            assertEquals("1.1.0", cfg.getString("version")); assertTrue(cfg.contains("permissions.fstaffmode.history.manage"));
+            assertEquals("1.1.1", cfg.getString("version")); assertTrue(cfg.contains("permissions.fstaffmode.history.manage"));
         }
     }
 }

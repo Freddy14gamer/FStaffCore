@@ -64,7 +64,8 @@ public final class PanelGUI {
                     ? plugin.lang().lines(staff, "dashboard.buttons." + action.key + ".lore") : configuredLore);
             if (action == PanelAction.VANISH || action == PanelAction.SUPERVANISH || action == PanelAction.ESP || action == PanelAction.BUILD) {
                 lore.add(plugin.lang().text(staff, active ? "dashboard.switch-on" : "dashboard.switch-off"));
-                lore.add(plugin.lang().text(staff, "dashboard.toggle-hint"));
+                lore.add(plugin.lang().text(staff, action == PanelAction.BUILD && !plugin.staffMode().isInStaffMode(staff)
+                        ? "buildmode.requires-staff" : "dashboard.toggle-hint"));
             } else lore.add(plugin.lang().text(staff, "dashboard.open-hint"));
             String[] values = {"player", staff.getName(), "version", plugin.getDescription().getVersion()};
             var stack = ItemBuilder.of(material, SafeMessage.format(name, values),
@@ -97,8 +98,6 @@ public final class PanelGUI {
                 plugin.lang().text(staff, "dashboard.refresh-hint")));
         next.setItem(53, ItemBuilder.of(Material.BARRIER, plugin.lang().text(staff, "dashboard.close")));
         GuiFrame.apply(next);
-        for (int slot = 0; slot < 54; slot++)
-            if (!java.util.Objects.equals(next.getItem(slot), holder.getInventory().getItem(slot)))
-                holder.getInventory().setItem(slot, next.getItem(slot));
+        HistoryGuiLayout.updateChanged(holder.getInventory(), next);
     }
 }

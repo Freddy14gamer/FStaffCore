@@ -133,6 +133,8 @@ public class MenuIntegrationTest {
         var initial=inv.getItem(0).getType();
         server.getScheduler().performOneTick();
         assertNotEquals(initial,inv.getItem(0).getType());
+        PanelGUI.refresh(plugin,(PanelGUIHolder)inv.getHolder());
+        assertNotEquals(initial,inv.getItem(0).getType());
         click(player,51);
         assertFalse(plugin.menuEffects().audible(player));
         click(player,47);

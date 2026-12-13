@@ -178,8 +178,7 @@ public final class ConfigGUI {
             next.setItem(8, button(plugin, h, Material.RECOVERY_COMPASS, "reload", text(plugin, h, "reload-detail")));
         GuiFrame.apply(next);
         // Solo envia los objetos que cambiaron; el marco no se repinta por completo.
-        for (int slot = 0; slot < 54; slot++)
-            if (!java.util.Objects.equals(next.getItem(slot), h.inventory.getItem(slot))) h.inventory.setItem(slot, next.getItem(slot));
+        HistoryGuiLayout.updateChanged(h.inventory, next);
     }
 
     static boolean customized(ConfigSetting setting, Object value) {

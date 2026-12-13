@@ -49,6 +49,13 @@ public final class GuiFrame {
                 .has(BASE, PersistentDataType.STRING);
     }
 
+    public static boolean sameBase(ItemStack first, ItemStack second) {
+        if (!isDecoration(first) || !isDecoration(second)) return false;
+        return java.util.Objects.equals(
+                first.getItemMeta().getPersistentDataContainer().get(BASE, PersistentDataType.STRING),
+                second.getItemMeta().getPersistentDataContainer().get(BASE, PersistentDataType.STRING));
+    }
+
     public static int[] perimeter(int size) {
         if (size < 18 || size > 54 || size%9 != 0) throw new IllegalArgumentException("Invalid inventory size");
         int[] slots = new int[18+2*(size/9-2)];

@@ -36,6 +36,25 @@ public class GuiFrameTest extends RegistryTestBase {
         assertNull(inv.getItem(22));
     }
 
+    @Test public void refreshKeepsThePulseButUpdatesDifferentFrames() {
+        var live=Bukkit.createInventory(null,54);
+        var prepared=Bukkit.createInventory(null,54);
+        GuiFrame.apply(live,Material.BLACK_STAINED_GLASS_PANE);
+        GuiFrame.apply(prepared,Material.BLACK_STAINED_GLASS_PANE);
+        GuiFrame.paint(live,1,Material.LIGHT_BLUE_STAINED_GLASS_PANE);
+        HistoryGuiLayout.updateChanged(live,prepared);
+        assertEquals(Material.LIGHT_BLUE_STAINED_GLASS_PANE,live.getItem(1).getType());
+        prepared.clear();
+        GuiFrame.apply(prepared,Material.BLUE_STAINED_GLASS_PANE);
+        HistoryGuiLayout.updateChanged(live,prepared);
+        assertEquals(Material.BLUE_STAINED_GLASS_PANE,live.getItem(1).getType());
+    }
+
+    @Test public void permissionHelpUsesSeparateLoreLines() {
+        var card=com.freddyold.fstaffcore.util.ItemBuilder.of(Material.PAPER,"Test","One<newline>Two","3\n4");
+        assertEquals(4,card.lore().size());
+    }
+
     @Test public void footerDoesNotFillInspectedSlots() {
         var inv=Bukkit.createInventory(null,54);
         inv.setItem(45,new ItemStack(Material.ARROW));

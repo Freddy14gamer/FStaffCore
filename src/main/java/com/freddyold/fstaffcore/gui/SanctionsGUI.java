@@ -17,7 +17,6 @@ import org.bukkit.inventory.meta.SkullMeta;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import com.freddyold.fstaffcore.gui.SanctionGUIHolder.Stage;
 
 /** Todas las etapas comparten ventana, marco y resumen del borrador. */
@@ -95,8 +94,7 @@ public final class SanctionsGUI {
                 ? extra(p, h, "panel") : text(p, h, "back")));
         next.setItem(53, button(p, h, Material.BARRIER, "cancel"));
         GuiFrame.apply(next);
-        for (int slot = 0; slot < 54; slot++)
-            if (!Objects.equals(next.getItem(slot), h.inventory.getItem(slot))) h.inventory.setItem(slot, next.getItem(slot));
+        HistoryGuiLayout.updateChanged(h.inventory, next);
     }
 
     static SanctionFlow.Review review(FStaffCore p, SanctionGUIHolder h) {

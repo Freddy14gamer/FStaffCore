@@ -313,6 +313,10 @@ public class CommandFS implements CommandExecutor, TabCompleter {
     }
 
     private void handleBuildMode(Player player) {
+        if (!plugin.staffMode().isInStaffMode(player)) {
+            plugin.lang().send(player,"buildmode.requires-staff");
+            return;
+        }
         Boolean nowEnabled = plugin.buildMode().toggle(player);
         if (nowEnabled == null) {
             plugin.lang().send(player, "general.no-permission");

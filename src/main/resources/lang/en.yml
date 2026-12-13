@@ -93,6 +93,7 @@ esp:
   disabled: "<gray>ESP disabled.</gray>"
 
 buildmode:
+  requires-staff: "<yellow>Enter staff mode with /fs to use build mode.</yellow>"
   enabled: "<gold>Build mode enabled. You can place, break, pick up and drop again.</gold>"
   disabled: "<gray>Build mode disabled.</gray>"
 
@@ -288,7 +289,7 @@ dashboard:
   switch-off: "<gray><bold>○ OFF</bold> · disabled</gray>"
   toggle-hint: "<yellow>Click → toggle ON / OFF.</yellow>"
   open-hint: "<yellow>Click → open options.</yellow>"
-  title: "<dark_aqua><bold>FStaffCore</bold> <dark_gray>| <white>Operations"
+  title: "<dark_aqua><bold>FStaffCore</bold> <dark_gray>| <dark_gray>Operations"
   profile: "<aqua><bold>{player}</bold></aqua>"
   version: "<gray>FStaffCore</gray> <white>v{version}</white>"
   staff-on: "<gray>Staff mode:</gray> <green>active</green>"
@@ -349,7 +350,7 @@ dashboard:
       name: "<green>System status</green>"
       lore: ["<gray>Check configuration and integrations.</gray>","<gray>Passwords and private data are not shown.</gray>"]
 inventory-menu:
-  title: "<dark_aqua><bold>Inventory</bold> <dark_gray>| <white>{player}"
+  title: "<dark_aqua><bold>Inventory</bold> <dark_gray>| <dark_gray>{player}"
   refresh: "<aqua>Refresh snapshot →</aqua>"
   back: "<yellow>← Back to dashboard</yellow>"
   info: "<white>{player}</white> <dark_gray>|</dark_gray> <aqua>Read only</aqua>"
@@ -357,6 +358,8 @@ inventory-menu:
   layout: "<gray>Bottom: boots → helmet, then offhand.</gray>"
 
 rank-editor:
+  navigate: "<yellow>← Back</yellow>"
+  overview: "<aqua>Rank permissions</aqua>"
   created-guide: "<green>Rank created: next step</green>"
   created-guide-hint: "<gray>Set prefix and permissions; then assign it to someone or yourself.</gray>"
   assign-self: "<aqua>Assign this rank to myself →</aqua>"
@@ -364,7 +367,7 @@ rank-editor:
   assignment-adds-group: "<gold>LuckPerms: adds this group and keeps the others.</gold>"
   assignment-replaces-rank: "<gold>Standalone: replaces the player's current rank.</gold>"
   assign-self-warning: "<gold>This may change your own permissions. Review the rank before confirming.</gold>"
-  title: "<dark_aqua><bold>FStaffCore</bold> <dark_gray>| <white>Ranks and permissions"
+  title: "<dark_aqua><bold>FStaffCore</bold> <dark_gray>| <dark_gray>Ranks"
   header: "<aqua><bold>Rank management</bold></aqua>"
   rank-name: "<white><bold>Rank:</bold></white> <aqua>{rank}</aqua>"
   backend: "<gray>Provider:</gray> <white>{backend}</white>"
@@ -391,10 +394,10 @@ rank-editor:
   delete: "<red>Delete rank →</red>"
   delete-hint: "<gray>Requires confirmation. This is not a toggle.</gray>"
   delete-warning: "<red>Destructive action: deletes the group.</red><newline><gold>Review its assignments before proceeding.</gold>"
-  node: "<dark_gray>Node:</dark_gray> <gray>{node}</gray>"
-  on: "<green><bold>● ON</bold> · directly assigned</green>"
-  off: "<gray><bold>○ OFF</bold> · not directly assigned</gray>"
-  direct-only: "<dark_gray>Global permanent permissions only.</dark_gray><newline><dark_gray>Does not show inheritance, contexts or effective access.</dark_gray>"
+  node: "<gray>Node:</gray> <gray>{node}</gray>"
+  "on": "<green><bold>● ON</bold> · directly assigned</green>"
+  "off": "<gray><bold>○ OFF</bold> · not directly assigned</gray>"
+  direct-only: "<gray>Global permanent permissions only.</gray><newline><gray>Does not show inheritance, contexts or effective access.</gray>"
   sensitive: "<gold>Sensitive permission · requires confirmation.</gold>"
   toggle-hint: "<yellow>Click → toggle ON / OFF.</yellow>"
   turn-on: "<green>Proposal: OFF → ON</green>"
@@ -419,7 +422,7 @@ rank-editor:
   action-permission: "<aqua>Change explicit permission</aqua>"
   action-assign_rank: "<aqua>Assign rank to player</aqua>"
   action-assign_permission: "<aqua>Assign individual permission</aqua>"
-  select-player: "<dark_aqua><bold>Ranks</bold> <dark_gray>| <white>Choose player"
+  select-player: "<dark_aqua><bold>Ranks</bold> <dark_gray>| <dark_gray>Choose player"
   name-prompt: "<aqua>Rank name:</aqua> <gray>1-32 letters, digits, - or _. Stored in lowercase. Type cancel to go back.</gray>"
   prefix-prompt: "<aqua>New MiniMessage prefix:</aqua> <gray>maximum 128 characters. Type \"\" to clear or cancel to go back.</gray>"
   weight-prompt: "<aqua>New weight:</aqua> <gray>integer between 0 and 1000000, or cancel.</gray>"
@@ -652,7 +655,7 @@ config-editor:
     reasons: "Each reason needs internal and public text, between 1 and 256 characters."
     slot-range: "Slot is outside the allowed area."
     slot-duplicate: "Another enabled item already uses this slot."
-  title: "<dark_aqua><bold>FStaffCore</bold> <dark_gray>| <white>Settings"
+  title: "<dark_aqua><bold>FStaffCore</bold> <dark_gray>| <dark_gray>Settings"
   header: "<aqua><bold>Settings center</bold></aqua>"
   overview: "<gray>{count} options grouped by feature.</gray>"
   can-edit: "<green>Direct switches · sensitive actions require confirmation.</green>"
@@ -962,7 +965,7 @@ config-editor:
 sanction-wizard:
   toggle-announce: "<yellow>Click → toggle public announcement / silent.</yellow>"
   continue: "<green>Review sanction →</green>"
-  title: "<dark_aqua><bold>Sanctions</bold> <dark_gray>| <white>{player}"
+  title: "<dark_aqua><bold>Sanctions</bold> <dark_gray>| <dark_gray>{player}"
   profile: "<white><bold>{player}</bold></white>"
   target: "<gray>Player:</gray> <white>{player}</white>"
   type: "<gray>Action:</gray> <red>{type}</red>"
@@ -1097,8 +1100,8 @@ sanction-review:
   cancel-input: "<gray>Type cancel to go back to the menu.</gray>"
 
 submit-report:
-  choose: "<dark_aqua><bold>Report</bold></dark_aqua> <dark_gray>·</dark_gray> <white>Select a player</white>"
-  title: "<dark_aqua><bold>Report</bold></dark_aqua> <dark_gray>·</dark_gray> <white>{player}</white>"
+  choose: "<dark_aqua><bold>Report</bold></dark_aqua> <dark_gray>·</dark_gray> <dark_gray>Select a player</dark_gray>"
+  title: "<dark_aqua><bold>Report</bold></dark_aqua> <dark_gray>·</dark_gray> <dark_gray>{player}</dark_gray>"
   target: "<white><bold>{player}</bold></white>"
   pick: "<aqua>1/2 · Choose a reason</aqua>"
   review: "<gold>2/2 · Review your report</gold>"

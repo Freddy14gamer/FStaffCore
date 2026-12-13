@@ -34,6 +34,28 @@ final class CosmeticTextMigration {
         String[] keys = {"mention.message", "mention.title", "mention.subtitle", "mention.actionbar",
                 "join.message", "join.title", "join.subtitle", "join.actionbar"};
         boolean changed = false;
+        for (String path : List.of("dashboard.title", "inventory-menu.title", "rank-editor.title",
+                "rank-editor.select-player", "config-editor.title", "sanction-wizard.title",
+                "submit-report.choose", "submit-report.title", "rank-editor.direct-only", "rank-editor.node")) {
+            if (!bundled.isString(path) || !saved.isString(path)) continue;
+            String updated = bundled.getString(path);
+            String old = switch (path) {
+                case "rank-editor.title" -> language.equals("es")
+                        ? "<dark_aqua><bold>FStaffCore</bold> <dark_gray>| <white>Rangos y permisos"
+                        : "<dark_aqua><bold>FStaffCore</bold> <dark_gray>| <white>Ranks and permissions";
+                case "rank-editor.direct-only" -> updated.replace("gray", "dark_gray");
+                case "rank-editor.node" -> updated.replaceFirst("<gray>", "<dark_gray>").replaceFirst("</gray>", "</dark_gray>");
+                default -> updated.replace("| <dark_gray>", "| <white>")
+                        .replace("</dark_gray> <dark_gray>", "</dark_gray> <white>")
+                        .replace("{player}</dark_gray>", "{player}</white>")
+                        .replace("jugador</dark_gray>", "jugador</white>")
+                        .replace("player</dark_gray>", "player</white>");
+            };
+            if (!old.equals(updated) && old.equals(saved.getString(path))) {
+                saved.set(path, updated);
+                changed = true;
+            }
+        }
         for (int i = 0; i < keys.length; i++) {
             String key = "easteregg.cosmetics." + keys[i];
             if (previous[i].equals(saved.get(key)) && bundled.contains(key)) {
