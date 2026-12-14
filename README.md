@@ -20,17 +20,23 @@ El seguimiento personal usa el UUID del autor y muestra solo número, jugador re
 
 [Versiones de Paper y alcance de las pruebas](docs/COMPATIBILIDAD.md)
 
-## Recorrido visual de 1.1.1
+## FStaffCore 1.2.0 en imágenes
 
-[**Ver las 44 capturas y la reseña**](docs/REVIEW.md) · [Galería sin conexión](https://github.com/Freddy14gamer/FStaffCore/releases/download/v1.1.1/FStaffCore-1.1.1-Review.html)
+[**Ver las 18 capturas**](docs/1.2.0/README.md) · [English screenshots](docs/1.2.0/README.md#case-2)
 
-| Panel de operaciones | Bandeja de reportes |
+| Consulta personal | Aviso privado y comprobante |
 | --- | --- |
-| [![Panel](docs/capturas/42-minecraft.png)](docs/capturas/42-minecraft.png) | [![Caso](docs/capturas/18-caso.png)](docs/capturas/18-caso.png) |
-| **Revisión de sanciones** | **Rangos y permisos** |
-| [![Sanciones](docs/capturas/13-resumen.png)](docs/capturas/13-resumen.png) | [![Permisos](docs/capturas/23-permisos.png)](docs/capturas/23-permisos.png) |
+| [![Consulta personal](docs/1.2.0/personal.jpg)](docs/1.2.0/personal.jpg) | [![Aviso privado y comprobante](docs/1.2.0/resuelto.jpg)](docs/1.2.0/resuelto.jpg) |
 
-Las capturas proceden de un cliente Minecraft Java 1.20.4 conectado al servidor de ensayo. Se usaron cuentas ficticias. Las vistas de detalle muestran las ayudas sobre un fondo uniforme.
+| Inicio del turno | Nuevo reloj de la bandeja |
+| --- | --- |
+| [![Inicio del turno](docs/1.2.0/recordatorio.jpg)](docs/1.2.0/recordatorio.jpg) | [![Nuevo reloj de la bandeja](docs/1.2.0/reloj.png)](docs/1.2.0/reloj.png) |
+
+| La espera más larga | Ayuda por permisos |
+| --- | --- |
+| [![La espera más larga](docs/1.2.0/estadisticas.jpg)](docs/1.2.0/estadisticas.jpg) | [![Ayuda por permisos](docs/1.2.0/ayudar.jpg)](docs/1.2.0/ayudar.jpg) |
+
+[Archivo de la versión 1.1.1 con 44 capturas](docs/REVIEW.md)
 
 ## Instalación y actualización
 
