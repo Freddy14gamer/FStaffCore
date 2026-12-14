@@ -68,10 +68,10 @@ public final class ConfigurationSchema {
                 catch (IllegalArgumentException error) { return "material"; }
             }
             if (path.contains("sound") && !text.isEmpty()) {
-                try { Sound.valueOf(text); } catch (IllegalArgumentException error) { return "sound"; }
+                try { com.freddyold.fstaffcore.util.PaperEffects.sound(text); } catch (IllegalArgumentException error) { return "sound"; }
             }
             if (path.endsWith("particle")) {
-                try { if (Particle.valueOf(text).getDataType() != Void.class) return "particle-data"; }
+                try { if (com.freddyold.fstaffcore.util.PaperEffects.particle(text).getDataType() != Void.class) return "particle-data"; }
                 catch (IllegalArgumentException error) { return "particle"; }
             }
             if (path.equals("freeze-chat.mode") && !List.of("radius", "direct").contains(text)) return "mode";

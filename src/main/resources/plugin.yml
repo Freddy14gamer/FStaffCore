@@ -1,5 +1,5 @@
 name: FStaffCore
-version: '1.1.1'
+version: '1.2.0'
 main: com.freddyold.fstaffcore.FStaffCore
 api-version: '1.19'
 author: Freddyold
@@ -41,6 +41,10 @@ commands:
   funmute:
     description: Remove a mute.
     usage: /funmute <jugador> <motivo>
+  myreports:
+    aliases: [misreportes]
+    description: Check your ten latest reports or look up one of your case numbers.
+    usage: /myreports [id]
   report:
     description: Submit a report using the menu or a written reason.
     usage: /report [jugador] [motivo]

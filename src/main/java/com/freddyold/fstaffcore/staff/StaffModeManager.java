@@ -88,6 +88,7 @@ public class StaffModeManager {
         }
 
         plugin.lang().send(player, "staffmode.enter");
+        com.freddyold.fstaffcore.reports.ReportStatus.remind(plugin,player);
         plugin.watch().notify(player.getUniqueId(), "entró en modo staff");
         // Tier-1 vanish visibility depends on the VIEWER being staff - now that
         // this player is staff, previously-vanished colleagues should become

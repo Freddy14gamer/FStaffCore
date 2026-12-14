@@ -1,12 +1,26 @@
-# FStaffCore 1.1.1
+# FStaffCore 1.2.0
 
-**Moderación para servidores Paper 1.20.4** · Java 17 · SQLite · Español e inglés
+**Moderación para servidores Paper** · Java 17 · SQLite · Español e inglés
 
 FStaffCore conecta el reporte de un jugador con el trabajo del moderador. El jugador recibe un número de caso cuando SQLite confirma el registro. El equipo puede consultar el historial y el inventario desde la ficha, volver a la bandeja y dejar constancia de quién atendió el reporte. Cerrar un caso y sancionar son acciones independientes.
 
-[Descargas](https://github.com/Freddy14gamer/FStaffCore/releases) · [Cambios de la versión](CAMBIOS-1.1.1.md) · [Configuración](src/main/resources/config.yml) · [Comandos y permisos](src/main/resources/plugin.yml)
+[Descargas](https://github.com/Freddy14gamer/FStaffCore/releases) · [Cambios de la versión](CAMBIOS-1.2.0.md) · [Configuración](src/main/resources/config.yml) · [Comandos y permisos](src/main/resources/plugin.yml)
 
-## Recorrido visual
+## Seguimiento de casos
+
+| Acceso | Función |
+| --- | --- |
+| `/misreportes` o `/myreports` | Consulta tus diez reportes más recientes. Añade un ID para buscar un caso propio anterior, por ejemplo `/misreportes #12`. |
+| `/fs reportes resumen` o `/fs reports stats` | Muestra los totales globales por estado y la espera del caso pendiente más antiguo. El reloj inferior de la bandeja da acceso al mismo resumen. |
+| Aviso privado | Al cerrar un caso se informa al autor conectado. Si está desconectado puede consultar el resultado al volver. |
+| Inicio de turno | Al activar el modo staff con `/fs` aparece un aviso pulsable si hay casos pendientes. |
+| `/fs ayuda` o `/fs help` | Muestra los accesos principales según los permisos actuales y el modo de formación. |
+
+El seguimiento personal usa el UUID del autor y muestra solo número, jugador reportado y estado. No expone el nombre del moderador, los motivos internos ni las sanciones del jugador.
+
+[Versiones de Paper y alcance de las pruebas](docs/COMPATIBILIDAD.md)
+
+## Recorrido visual de 1.1.1
 
 [**Ver las 44 capturas y la reseña**](docs/REVIEW.md) · [Galería sin conexión](https://github.com/Freddy14gamer/FStaffCore/releases/download/v1.1.1/FStaffCore-1.1.1-Review.html)
 
@@ -22,15 +36,15 @@ Las capturas proceden de un cliente Minecraft Java 1.20.4 conectado al servidor 
 
 1. Detén el servidor. Si utilizas una versión anterior, guarda una copia del JAR y de toda la carpeta `plugins/FStaffCore/`, incluida `fstaffcore.db`.
 2. Coloca **un solo JAR** en `plugins/`. Retira el de la versión anterior y conserva la carpeta de datos.
-3. Inicia el servidor con Java 17. Comprueba el inicio de FStaffCore en la consola y abre `/fs panel` con una cuenta autorizada.
+3. Inicia el servidor con la versión de Java correspondiente a tu edición de Paper. Comprueba el inicio de FStaffCore en la consola y abre `/fs panel` con una cuenta autorizada.
 4. En un servidor de pruebas, envía un reporte, revisa la bandeja y reinicia para comprobar la persistencia antes de actualizar producción.
 
 | Archivo | Servidor de destino |
 | --- | --- |
-| `FStaffCore-1.1.1-universal.jar` | macOS Intel o Apple Silicon, Windows y Linux. Recomendado si tienes dudas. |
-| `FStaffCore-1.1.1.jar` | Compilación reducida para Linux x86_64 con glibc. |
+| `FStaffCore-1.2.0-universal.jar` | macOS Intel o Apple Silicon, Windows y Linux. Recomendado si tienes dudas. |
+| `FStaffCore-1.2.0.jar` | Compilación reducida para Linux x86_64 con glibc. |
 
-Ambos paquetes incluyen el controlador SQLite y bStats. Puedes desactivar las métricas con `metrics.enabled: false` antes del arranque. LuckPerms y PlaceholderAPI son opcionales. Esta versión usa SQLite y se compila contra la API de Paper 1.20.4. La compatibilidad con Folia, Spigot puro y otras versiones de Paper queda por verificar.
+Ambos paquetes incluyen el controlador SQLite y bStats. Puedes desactivar las métricas con `metrics.enabled: false` antes del arranque. LuckPerms y PlaceholderAPI son opcionales. Esta versión usa SQLite y se compila contra la API de Paper 1.20.4. Consulta la matriz antes de actualizar. Folia y Spigot puro quedan sin certificar.
 
 ## Flujo de moderación
 
@@ -78,10 +92,12 @@ Con JDK 17 y Maven 3.9, ejecuta desde la raíz del proyecto en macOS o Linux lo 
 
 ```sh
 mvn -B -ntp -P universal clean package
-mvn -B -ntp -P universal -Dfstaffcore.artifact="$PWD/target/FStaffCore-1.1.1-universal.jar" test
+mvn -B -ntp -P universal -Dfstaffcore.artifact="$PWD/target/FStaffCore-1.2.0-universal.jar" test
 ```
 
 El primer comando genera el JAR en `target/`. El segundo activa también las dos pruebas que necesitan el archivo empaquetado. Para la variante reducida se utiliza `mvn -B -ntp clean package`. Guarda antes el JAR universal fuera de `target/`.
+
+La versión 1.2.0 superó 208 pruebas con el JAR universal, incluida la consulta privada de reportes. Los registros de pruebas reales se resumen en la [matriz de compatibilidad](docs/COMPATIBILIDAD.md).
 
 La versión 1.1.1 superó **202 pruebas automatizadas** y **53 comprobaciones en un servidor local de Paper 1.20.4**. La prueba final con dos moderadores confirmó que SQLite solo admite una decisión por caso. Consulta los [resultados y límites de la prueba](docs/PRUEBAS.md).
 

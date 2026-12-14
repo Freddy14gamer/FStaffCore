@@ -69,7 +69,7 @@ public final class FreddyoldEasterEgg {
     private static boolean playSound(FStaffCore plugin, Player player) {
         String soundName = plugin.getConfig().getString("easter-egg.freddyold-sound", "BLOCK_NOTE_BLOCK_PLING");
         try {
-            player.playSound(player.getLocation(), Sound.valueOf(soundName), 0.35f, 1.2f);
+            player.playSound(player.getLocation(), com.freddyold.fstaffcore.util.PaperEffects.sound(soundName), 0.35f, 1.2f);
             return true;
         } catch (IllegalArgumentException exception) {
             plugin.getLogger().warning("Sonido invalido en easter-egg.freddyold-sound: " + soundName);
@@ -82,7 +82,7 @@ public final class FreddyoldEasterEgg {
         String particleName = plugin.getConfig().getString("easter-egg.freddyold-particle", "TOTEM");
         Particle particle;
         try {
-            particle = Particle.valueOf(particleName);
+            particle = com.freddyold.fstaffcore.util.PaperEffects.particle(particleName);
             if (particle.getDataType() != Void.class) return false;
         } catch (IllegalArgumentException exception) {
             return false;

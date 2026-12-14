@@ -112,10 +112,10 @@ public class InvestigationManager {
     private Particle resolveParticle() {
         String configured = plugin.getConfig().getString("investigation.marker-particle", "SPELL_WITCH");
         try {
-            return Particle.valueOf(configured);
+            return com.freddyold.fstaffcore.util.PaperEffects.particle(configured);
         } catch (IllegalArgumentException e) {
             plugin.getLogger().warning("Partícula de investigación inválida en config.yml: " + configured + ". Usando SPELL_WITCH.");
-            return Particle.SPELL_WITCH;
+            return com.freddyold.fstaffcore.util.PaperEffects.particle("WITCH");
         }
     }
 }

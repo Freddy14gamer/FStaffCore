@@ -16,6 +16,28 @@ public class ReportRepositoryTest {
     private int add(String author,String target) throws SQLException {
         return submit(db,author,author,target,target,"Test",1000L);
     }
+    @Test public void receiptsNeverDiscloseAnotherAuthorsCase() throws Exception {
+        int id = add("A","B");
+        assertEquals("A",owner(db,id));
+        assertNull(owner(db,id+1));
+        assertTrue(receipts(db,"X",id).isEmpty());
+        assertTrue(receipts(db,"X",0).isEmpty());
+        assertTrue(decide(db,id,"staff",DISMISSED));
+        assertEquals(new Receipt(id,"B",DISMISSED),receipts(db,"A",id).get(0));
+    }
+    @Test public void recentReceiptsDoNotHideOlderDirectMatches() throws Exception {
+        for (int i=0;i<12;i++) assertTrue(decide(db,add("A","B"),"staff",RESOLVED));
+        assertEquals(10,receipts(db,"A",0).size());
+        assertEquals(12,receipts(db,"A",0).get(0).id());
+        assertEquals(1,receipts(db,"A",1).get(0).id());
+    }
+    @Test public void oldestExcludesClosedCases() throws Exception {
+        assertEquals(new Summary(0,0,0,0),summary(db));
+        decide(db,add("a","b"),"staff",DISMISSED);
+        decide(db,add("c","b"),"staff",RESOLVED);
+        submit(db,"x","x","b","b","text",2000);
+        assertEquals(new Summary(1,1,1,2000),summary(db));
+    }
     @Test public void singleResolutionEvenWithTwoReviewers() throws Exception {
         int id=add("source","target");
         assertTrue(id>0);

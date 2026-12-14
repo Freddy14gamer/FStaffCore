@@ -617,10 +617,39 @@ public class StorageManager {
     public void decideReport(int id, String name, ReportRepository.State state, Consumer<Boolean> callback) {
         worker.execute(() -> {
             try {
+                String owner = ReportRepository.owner(connection,id);
                 boolean changed = ReportRepository.decide(connection, id, name, state);
-                onMainThread(() -> callback.accept(changed));
+                onMainThread(() -> {
+                    callback.accept(changed);
+                    if (changed) com.freddyold.fstaffcore.reports.ReportStatus.notifyOwner(
+                            plugin,owner,id,state == ReportRepository.State.RESOLVED);
+                });
             } catch (SQLException error) {
                 plugin.getLogger().log(Level.WARNING, "No se pudo cerrar el reporte.", error);
+                onMainThread(() -> callback.accept(null));
+            }
+        });
+    }
+
+    public void ownReports(String author, int id, Consumer<List<ReportRepository.Receipt>> callback) {
+        worker.execute(() -> {
+            try {
+                var rows = ReportRepository.receipts(connection, author, id);
+                onMainThread(() -> callback.accept(rows));
+            } catch (SQLException error) {
+                plugin.getLogger().log(Level.WARNING,"Error consultando comprobantes",error);
+                onMainThread(() -> callback.accept(null));
+            }
+        });
+    }
+
+    public void reportSummary(Consumer<ReportRepository.Summary> callback) {
+        worker.execute(() -> {
+            try {
+                var summary = ReportRepository.summary(connection);
+                onMainThread(() -> callback.accept(summary));
+            } catch (SQLException error) {
+                plugin.getLogger().log(Level.WARNING,"Error consultando resumen",error);
                 onMainThread(() -> callback.accept(null));
             }
         });

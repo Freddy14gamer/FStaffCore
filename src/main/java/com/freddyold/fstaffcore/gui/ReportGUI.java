@@ -88,6 +88,7 @@ public final class ReportGUI implements Listener {
                     case RESOLVED -> Material.LIME_DYE;
                     case DISMISSED -> Material.GRAY_DYE;
                 };
+                next.setItem(46,ItemBuilder.of(Material.CLOCK,plugin.lang().text(viewer,"tracking.button")));
                 next.setItem(2,ItemBuilder.of(Material.HOPPER,text(oldest?"oldest":"newest"),text("order-hint")));
                 next.setItem(4,ItemBuilder.of(stateIcon,text(state.name().toLowerCase(Locale.ROOT)),
                         text("totals","count",String.valueOf(total)),text("cycle")));
@@ -149,6 +150,17 @@ public final class ReportGUI implements Listener {
         return minutes+"m";
     }
 
+    public static void summary(FStaffCore plugin, Player viewer) {
+        if (!StaffAuthorization.canView(viewer,"fstaffmode.use")) return;
+        plugin.storage().reportSummary(row -> {
+            if (!StaffAuthorization.canView(viewer,"fstaffmode.use")) return;
+            if (row == null) { plugin.lang().send(viewer,"tracking.error"); return; }
+            plugin.lang().send(viewer,"tracking.stats","pending",String.valueOf(row.pending()),
+                    "resolved",String.valueOf(row.resolved()),"dismissed",String.valueOf(row.dismissed()),
+                    "age",row.pending()==0 ? "—" : age(row.oldest(),System.currentTimeMillis()));
+        });
+    }
+
     public static void open(FStaffCore plugin, Player viewer) {
         if (!StaffAuthorization.canView(viewer,"fstaffmode.use")) return;
         var screen=new Screen(plugin,viewer);
@@ -190,6 +202,7 @@ public final class ReportGUI implements Listener {
             case 4 -> { h.state=h.state.next(); h.page=0; }
             case 6 -> { search(h); return; }
             case 7 -> { h.query=""; h.page=0; }
+            case 46 -> { summary(plugin,h.viewer); return; }
             case 48 -> h.page=Math.max(0,h.page-1);
             case 50 -> h.page=Math.min(h.pages-1,h.page+1);
             case 49 -> { }

@@ -263,7 +263,7 @@ public class FreezeManager {
             return;
         }
         try {
-            Sound sound = Sound.valueOf(soundName);
+            Sound sound = com.freddyold.fstaffcore.util.PaperEffects.sound(soundName);
             staff.playSound(staff.getLocation(), sound, 1f, 1f);
             target.playSound(target.getLocation(), sound, 1f, 1f);
         } catch (IllegalArgumentException e) {

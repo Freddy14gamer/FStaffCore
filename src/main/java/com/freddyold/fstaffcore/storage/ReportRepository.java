@@ -17,6 +17,43 @@ public final class ReportRepository {
                          String reviewer,State state) {}
     public record Page(List<Ticket> tickets,int number,int pages,int total) {}
 
+    public record Receipt(int id, String target, State state) {}
+    public record Summary(int pending, int resolved, int dismissed, long oldest) {}
+
+    public static List<Receipt> receipts(Connection db, String author, int id) throws SQLException {
+        String sql = "SELECT id,target_name,resolved FROM player_reports WHERE reporter_uuid=?"
+                + (id > 0 ? " AND id=?" : "") + " ORDER BY id DESC LIMIT 10";
+        var rows = new ArrayList<Receipt>();
+        try (var st = db.prepareStatement(sql)) {
+            st.setString(1,author);
+            if (id > 0) st.setInt(2,id);
+            try (var rs = st.executeQuery()) {
+                while (rs.next()) {
+                    State state = switch(rs.getInt(3)) {
+                        case 0 -> State.PENDING;
+                        case 1 -> State.RESOLVED;
+                        case 2 -> State.DISMISSED;
+                        default -> throw new SQLException("Invalid report state");
+                    };
+                    rows.add(new Receipt(rs.getInt(1),rs.getString(2),state));
+                }
+            }
+        }
+        return List.copyOf(rows);
+    }
+
+    public static Summary summary(Connection db) throws SQLException {
+        String sql = """
+            SELECT count(CASE WHEN resolved=0 THEN 1 END),count(CASE WHEN resolved=1 THEN 1 END),
+                   count(CASE WHEN resolved=2 THEN 1 END),min(CASE WHEN resolved=0 THEN created_at END)
+            FROM player_reports
+            """;
+        try (var st=db.createStatement(); var row=st.executeQuery(sql)) {
+            row.next();
+            return new Summary(row.getInt(1),row.getInt(2),row.getInt(3),row.getLong(4));
+        }
+    }
+
     static int submit(Connection db,String authorId,String author,String targetId,String target,String reason,long time)
             throws SQLException {
         if (authorId==null || targetId==null || authorId.equals(targetId) || reason==null
@@ -71,6 +108,13 @@ public final class ReportRepository {
     private static void bind(PreparedStatement st,State state,String filter) throws SQLException {
         st.setInt(1,state.value);
         for (int i=2;i<=4;i++) st.setString(i,filter);
+    }
+
+    static String owner(Connection db, int id) throws SQLException {
+        try (var st=db.prepareStatement("SELECT reporter_uuid FROM player_reports WHERE id=?")) {
+            st.setInt(1,id);
+            try (var rs=st.executeQuery()) { return rs.next() ? rs.getString(1) : null; }
+        }
     }
 
     public static boolean decide(Connection db,int id,String name,State state) throws SQLException {

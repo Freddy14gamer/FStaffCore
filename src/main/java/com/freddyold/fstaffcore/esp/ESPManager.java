@@ -96,7 +96,7 @@ public class ESPManager {
     private Particle resolveParticle() {
         String configured = plugin.getConfig().getString("esp.marker-particle", "END_ROD");
         try {
-            return Particle.valueOf(configured);
+            return com.freddyold.fstaffcore.util.PaperEffects.particle(configured);
         } catch (IllegalArgumentException e) {
             plugin.getLogger().warning("Partícula de ESP inválida en config.yml: " + configured + ". Usando END_ROD.");
             return Particle.END_ROD;

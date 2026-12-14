@@ -119,6 +119,45 @@ public class MenuIntegrationTest {
         staff.closeInventory();
     }
 
+    @Test public void personalReceiptsAndRestrictedHelp() throws Exception {
+        var server=MockBukkit.mock(new MenuServer());
+        var plugin=MockBukkit.loadWith(OfflinePlugin.class,getClass().getResourceAsStream("/plugin.yml"));
+        var alice=server.addPlayer("Alice");
+        var bob=server.addPlayer("Bob");
+        var target=server.addPlayer("Target");
+        var staff=server.addPlayer("Moderator");
+        var rights=staff.addAttachment(plugin);
+        rights.setPermission("fstaffmode.use",true);
+        rights.setPermission("fstaffmode.trainee",true);
+        rights.setPermission("fstaffmode.sanciones",true);
+        rights.setPermission("fstaffmode.config",false);
+        assertTrue(staff.performCommand("fs ayuda"));
+        StringBuilder text=new StringBuilder();
+        for (String line=staff.nextMessage();line!=null;line=staff.nextMessage()) text.append(line);
+        assertTrue(text.toString().contains("/fs panel"));
+        assertFalse(text.toString().contains("/fs sanciones"));
+        assertFalse(text.toString().contains("/fs config"));
+        var saved=new java.util.concurrent.atomic.AtomicInteger();
+        plugin.storage().logReport(alice.getUniqueId().toString(),"Alice",target.getUniqueId().toString(),
+                "Target","Private",saved::set);
+        awaitResult(()->saved.get()>0);
+        assertTrue(bob.performCommand("myreports "+saved.get()));
+        assertTrue(alice.performCommand("misreportes #"+saved.get()));
+        var done=new java.util.concurrent.atomic.AtomicBoolean();
+        plugin.storage().decideReport(saved.get(),"Agent",State.DISMISSED,done::set);
+        awaitResult(done::get);
+        StringBuilder received=new StringBuilder();
+        for (String line=alice.nextMessage();line!=null;line=alice.nextMessage()) received.append(line);
+        assertTrue(received.toString(),received.toString().contains("Pendiente"));
+        assertTrue(received.toString().contains("descartó"));
+        assertFalse(received.toString().contains("Agent"));
+        assertFalse(received.toString().contains("Private"));
+        StringBuilder other=new StringBuilder();
+        for (String line=bob.nextMessage();line!=null;line=bob.nextMessage()) other.append(line);
+        assertTrue(other.toString(),other.toString().contains("No hay reportes tuyos"));
+        assertFalse(other.toString().contains("Pendiente"));
+    }
+
     @Test public void dashboardAndPlayerPreferences() {
         var server=MockBukkit.mock(new MenuServer());
         var plugin=MockBukkit.loadWith(OfflinePlugin.class,getClass().getResourceAsStream("/plugin.yml"));

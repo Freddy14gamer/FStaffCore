@@ -7,7 +7,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.NamespacedKey;
-import org.bukkit.Registry;
 import net.kyori.adventure.text.format.TextDecoration;
 
 import java.util.ArrayList;
@@ -41,7 +40,7 @@ public final class ItemBuilder {
         try {
             if (GLINT_OVERRIDE != null) GLINT_OVERRIDE.invoke(meta, true);
             else {
-                var enchantment = Registry.ENCHANTMENT.get(NamespacedKey.minecraft("unbreaking"));
+                var enchantment = org.bukkit.enchantments.Enchantment.getByKey(NamespacedKey.minecraft("unbreaking"));
                 if (enchantment != null) meta.addEnchant(enchantment, 1, true);
             }
         } catch (ReflectiveOperationException error) {

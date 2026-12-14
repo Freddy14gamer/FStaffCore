@@ -46,7 +46,7 @@ public class LangDefaultsTest {
         }
         try (var stream = getClass().getResourceAsStream("/plugin.yml")) {
             var cfg = YamlConfiguration.loadConfiguration(new InputStreamReader(stream, StandardCharsets.UTF_8));
-            assertEquals("1.1.1", cfg.getString("version")); assertTrue(cfg.contains("permissions.fstaffmode.history.manage"));
+            assertEquals("1.2.0", cfg.getString("version")); assertTrue(cfg.contains("permissions.fstaffmode.history.manage"));
         }
     }
 }

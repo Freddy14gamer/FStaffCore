@@ -42,7 +42,7 @@ public class RedesignLanguageTest {
     }
     @Test public void newLanguageSectionsMatchAndMiniMessageTemplatesParse() throws Exception {
         var es = load("lang/es.yml"); var en = load("lang/en.yml");
-        for (String section : new String[]{"config-editor", "dashboard", "sanction-wizard", "duration-menu", "review-chat", "rank-editor", "inventory-menu", "easteregg.cosmetics", "suite", "admin-menu", "history-review", "sanction-review", "submit-report", "player-picker"}) {
+        for (String section : new String[]{"config-editor", "dashboard", "sanction-wizard", "duration-menu", "review-chat", "rank-editor", "inventory-menu", "easteregg.cosmetics", "suite", "tracking", "admin-menu", "history-review", "sanction-review", "submit-report", "player-picker"}) {
             var spanish = es.getConfigurationSection(section); var english = en.getConfigurationSection(section);
             assertNotNull(spanish); assertNotNull(english); assertEquals(spanish.getKeys(true), english.getKeys(true));
             for (var language : new YamlConfiguration[]{es, en}) {

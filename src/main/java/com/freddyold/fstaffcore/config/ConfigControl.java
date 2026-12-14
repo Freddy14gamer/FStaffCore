@@ -36,7 +36,7 @@ public final class ConfigControl {
         if (path.equals("freeze-chat.mode")) return List.of("direct", "radius");
         if (path.equals("supervision.daily-summary-channel")) return List.of("staffchat", "console");
         if (path.endsWith("particle")) return Arrays.stream(Particle.values()).filter(p -> p.getDataType() == Void.class).map(Enum::name).sorted().toList();
-        if (path.contains("sound")) return Arrays.stream(Sound.values()).map(Enum::name).sorted().toList();
+        if (path.contains("sound")) return com.freddyold.fstaffcore.util.PaperEffects.sounds();
         if (path.endsWith("material") || path.startsWith("vanish.dye-"))
             return Arrays.stream(Material.values()).filter(m -> !m.isAir() && m.isItem() && !m.isLegacy()).map(Enum::name).sorted().toList();
         return List.of();

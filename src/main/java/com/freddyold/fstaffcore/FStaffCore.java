@@ -275,6 +275,11 @@ public class FStaffCore extends JavaPlugin {
             }
         }
 
+        var receipts = getCommand("myreports");
+        if (receipts != null) {
+            receipts.setExecutor(new com.freddyold.fstaffcore.reports.ReportStatus(this));
+            receipts.setTabCompleter((sender, command, alias, args) -> java.util.List.of());
+        }
         var reportCommand = getCommand("report");
         if (reportCommand != null) {
             CommandReport commandReport = new CommandReport(this);

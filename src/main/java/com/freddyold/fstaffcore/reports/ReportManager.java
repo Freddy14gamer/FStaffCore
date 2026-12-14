@@ -130,7 +130,7 @@ public final class ReportManager {
         String soundName = plugin.getConfig().getString("reports.notify-sound", "BLOCK_NOTE_BLOCK_BELL");
         if (soundName == null || soundName.isBlank()) return;
         try {
-            staff.playSound(staff.getLocation(), Sound.valueOf(soundName), 1f, 1f);
+            staff.playSound(staff.getLocation(), com.freddyold.fstaffcore.util.PaperEffects.sound(soundName), 1f, 1f);
         } catch (IllegalArgumentException e) {
             plugin.getLogger().warning("Sonido inválido en reports.notify-sound: " + soundName);
         }

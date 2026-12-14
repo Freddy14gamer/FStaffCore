@@ -53,6 +53,7 @@ public class CommandFS implements CommandExecutor, TabCompleter {
             case "lang", "idioma" -> handleLanguage(player, args);
             case "list" -> handleList(player);
             case "sanciones" -> handleSanctions(player, args);
+            case "ayuda", "help" -> com.freddyold.fstaffcore.reports.ReportStatus.help(plugin,player);
             case "panel" -> com.freddyold.fstaffcore.gui.PanelGUI.openMain(plugin, player);
             case "config" -> handleConfig(player);
             case "reload" -> handleReload(player);
@@ -334,6 +335,10 @@ public class CommandFS implements CommandExecutor, TabCompleter {
             com.freddyold.fstaffcore.gui.ReportGUI.open(plugin, player);
             return;
         }
+        if (args[1].equalsIgnoreCase("stats") || args[1].equalsIgnoreCase("resumen")) {
+            com.freddyold.fstaffcore.gui.ReportGUI.summary(plugin,player);
+            return;
+        }
         if (args[1].equalsIgnoreCase("resolver") || args[1].equalsIgnoreCase("resolve")) {
             if (!com.freddyold.fstaffcore.util.StaffAuthorization.canExecute(player, "fstaffmode.use")) {
                 plugin.lang().send(player, "general.no-permission"); return;
@@ -463,7 +468,7 @@ public class CommandFS implements CommandExecutor, TabCompleter {
         if (args.length == 1) {
             return List.of("supervanish", "lang", "list", "sanciones", "panel", "config", "staffstats",
                     "revisando", "undo", "credits", "hidevanished", "rangos", "ranks", "esp", "watch", "compare", "snapshot",
-                    "promote", "demote", "historial", "reportes", "build", "auditlog", "diagnostics", "reload");
+                    "help", "ayuda", "promote", "demote", "historial", "reportes", "reports", "build", "auditlog", "diagnostics", "reload");
         }
         if ((args.length == 2 || args.length == 3) && PLAYER_TARGET_SUBCOMMANDS.contains(args[0].toLowerCase(java.util.Locale.ROOT))) {
             // El autocompletado tampoco revela a quienes el jugador no puede ver.
