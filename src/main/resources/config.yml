@@ -1,5 +1,5 @@
 # ============================================================
-# FStaffCore 1.2.0 | Centro de operaciones de Freddyold
+# FStaffCore 1.2.1 | Centro de operaciones de Freddyold
 # ============================================================
 # /fs config abre el editor. /fs reload valida y aplica el yml.
 # Elige una categoria y despues la tarea que quieres ajustar.
@@ -93,6 +93,8 @@ vanish:
 # Al desconectar congelado, el boton solo llega a quien lo congelo.
 # auto: true aplica un ban permanente por consola; revisa motivo y apelacion.
 freeze:
+  # Conserva una revisión en curso si el jugador vuelve al mismo servidor.
+  keep-on-reconnect: true
   block-commands-while-frozen: true
   allowed-commands: [help, msg]
   sound-on-freeze: BLOCK_GLASS_BREAK
@@ -101,6 +103,8 @@ freeze:
   disconnect-ban:
     enabled: false
     auto: false
+    # Autoriza el modo personal automático sin cambiar el modo global.
+    allow-personal-auto: false
     reason: 'Desconexion mientras estaba congelado'
     appeal: 'Si fue un error, presenta una apelacion con el staff.'
 
@@ -112,6 +116,8 @@ freeze-chat:
 
 # Usa colores con &. {time} no necesita PlaceholderAPI.
 # Otras variables de PlaceholderAPI solo funcionan si esta instalado.
+# Las plantillas originales usan el rediseño bilingüe. Una plantilla personalizada
+# admite MiniMessage o los colores antiguos con & y el marcador {time}.
 freeze-scoreboard:
   enabled: true
   update-interval-ticks: 20

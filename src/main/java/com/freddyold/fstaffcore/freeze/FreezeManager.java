@@ -1,6 +1,7 @@
 package com.freddyold.fstaffcore.freeze;
 
 import com.freddyold.fstaffcore.FStaffCore;
+import com.freddyold.fstaffcore.util.StaffAuthorization;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -53,69 +54,89 @@ public class FreezeManager {
         return frozen.contains(player.getUniqueId());
     }
 
-    /** Revisa una desconexion de un jugador congelado y aplica el modo configurado. */
+    /** Revisa una desconexion de un jugador congelado y aplica el modo efectivo. */
     public void handleDisconnect(Player target) {
         UUID targetUuid = target.getUniqueId();
-        if (!frozen.remove(targetUuid)) {
-            frozenBy.remove(targetUuid);
-            return;
-        }
-        UUID freezerUuid = frozenBy.remove(targetUuid);
-        if (plugin.isShuttingDown() || !plugin.getConfig().getBoolean("freeze.disconnect-ban.enabled", false)) {
+        if (!frozen.contains(targetUuid)) return;
+        UUID freezerUuid = frozenBy.get(targetUuid);
+        forgetPendingDisconnectBan(targetUuid);
+        boolean continueReview = !plugin.isShuttingDown() && plugin.getConfig().getBoolean("freeze.keep-on-reconnect", true);
+        if (!continueReview) clearFreeze(targetUuid);
+        if (plugin.isShuttingDown()) return;
+
+        // The quit callback can still see its own player as online until it returns.
+        Player freezer = freezerUuid == null || freezerUuid.equals(targetUuid)
+                ? null : plugin.getServer().getPlayer(freezerUuid);
+        DisconnectAction action = disconnectAction(freezer);
+        if (action == DisconnectAction.REVIEW) {
+            if (continueReview) notifyStaff(freezerUuid, "freeze.review-paused", target.getName());
             return;
         }
 
-        String reason = buildDisconnectReason();
-        DisconnectBan pending = new DisconnectBan(targetUuid, target.getName(), reason, freezerUuid,
+        DisconnectBan pending = new DisconnectBan(targetUuid, target.getName(), buildDisconnectReason(), freezerUuid,
                 System.currentTimeMillis());
-        if (plugin.getConfig().getBoolean("freeze.disconnect-ban.auto", false)) {
+        if (action == DisconnectAction.AUTO) {
             applyDisconnectBan(pending, "Consola", "CONSOLE");
+            clearFreeze(targetUuid);
             notifyStaff(freezerUuid, "freeze.disconnect-ban-auto", target.getName());
             return;
         }
 
         String token = UUID.randomUUID().toString().replace("-", "").substring(0, 12);
-        String oldToken = pendingByTarget.put(targetUuid, token);
-        if (oldToken != null) {
-            pendingDisconnectBans.remove(oldToken);
-        }
+        pendingByTarget.put(targetUuid, token);
         pendingDisconnectBans.put(token, pending);
-        Player freezer = freezerUuid == null ? null : plugin.getServer().getPlayer(freezerUuid);
-        if (freezer != null && freezer.hasPermission("fstaffmode.freeze")) {
-            Component message = plugin.lang().component(freezer, "freeze.disconnect-ban-click",
-                            "player", MiniMessage.miniMessage().escapeTags(target.getName()))
-                    .clickEvent(ClickEvent.runCommand("/fs freeze-ban " + token));
-            freezer.sendMessage(message);
-        } else {
-            plugin.getLogger().warning("No se pudo avisar al staff que congelo a "
-                    + target.getName() + "; el aviso de baneo quedara activo por 60 segundos.");
+        Component message = plugin.lang().chatComponent(freezer, "freeze.disconnect-ban-click",
+                        "player", MiniMessage.miniMessage().escapeTags(target.getName()))
+                .clickEvent(ClickEvent.runCommand("/fs freeze-ban " + token));
+        freezer.sendMessage(message);
+    }
+
+    private DisconnectAction disconnectAction(Player freezer) {
+        if (!plugin.getConfig().getBoolean("freeze.disconnect-ban.enabled", false)
+                || !StaffAuthorization.canExecute(freezer, "fstaffmode.freeze")
+                || !freezer.hasPermission("fstaffmode.use")
+                || !freezer.hasPermission("fstaffmode.sanciones")) {
+            // A missing or no-longer-authorized owner must not be treated as INHERIT.
+            return DisconnectAction.REVIEW;
         }
+        return switch (plugin.staffPreferences().disconnect(freezer)) {
+            case REVIEW -> DisconnectAction.REVIEW;
+            case MANUAL -> DisconnectAction.MANUAL;
+            case AUTO -> plugin.staffPreferences().canAuto(freezer) ? DisconnectAction.AUTO : DisconnectAction.MANUAL;
+            case INHERIT -> plugin.getConfig().getBoolean("freeze.disconnect-ban.auto", false)
+                    ? DisconnectAction.AUTO : DisconnectAction.MANUAL;
+        };
     }
 
     /** Consume un aviso de desconexion y aplica el ban desde el staff que pulso el boton. */
     public boolean confirmDisconnectBan(Player staff, String token) {
-        if (!com.freddyold.fstaffcore.util.StaffAuthorization.canExecute(staff, "fstaffmode.freeze")) {
-            return false;
-        }
+        if (plugin.isShuttingDown() || staff == null || token == null) return false;
         DisconnectBan pending = pendingDisconnectBans.get(token);
-        if (pending == null) {
-            return false;
-        }
+        if (pending == null || !staff.getUniqueId().equals(pending.freezerUuid())) return false;
         if (System.currentTimeMillis() - pending.createdAt() > DISCONNECT_BAN_NOTICE_MILLIS) {
             expireDisconnectBan(token, pending);
             return false;
         }
-        if (pending.freezerUuid() == null || !pending.freezerUuid().equals(staff.getUniqueId())) {
+        if (disconnectAction(staff) != DisconnectAction.MANUAL) {
+            forgetPendingDisconnectBan(pending.targetUuid());
             return false;
         }
-        if (!pendingDisconnectBans.remove(token, pending)) {
-            return false;
-        }
+        if (!pendingDisconnectBans.remove(token, pending)) return false;
         pendingByTarget.remove(pending.targetUuid(), token);
         applyDisconnectBan(pending, staff.getName(), staff.getUniqueId().toString());
+        Player online = plugin.getServer().getPlayer(pending.targetUuid());
+        if (online != null) plugin.freezeScoreboard().hide(online);
+        clearFreeze(pending.targetUuid());
         plugin.lang().send(staff, "freeze.disconnect-ban-applied", "player", pending.targetName());
         return true;
     }
+
+    private void forgetPendingDisconnectBan(UUID targetUuid) {
+        String token = pendingByTarget.remove(targetUuid);
+        if (token != null) pendingDisconnectBans.remove(token);
+    }
+
+    private enum DisconnectAction { REVIEW, MANUAL, AUTO }
 
     private void applyDisconnectBan(DisconnectBan pending, String sourceName, String sourceUuid) {
         String runtimeSource = "FStaffCore:" + UUID.randomUUID();
@@ -126,7 +147,6 @@ public class FreezeManager {
                 ban.getCreated() == null ? 0 : ban.getCreated().getTime() / 1000 * 1000, 0, runtimeSource);
         plugin.storage().logAction(sourceUuid, pending.targetUuid().toString(),
                 "BAN_FREEZE_DISCONNECT", pending.reason());
-        pendingByTarget.remove(pending.targetUuid());
     }
 
     private void expireDisconnectBanNotices() {
@@ -186,6 +206,8 @@ public class FreezeManager {
             plugin.lang().send(staff, "freeze.cannot-freeze-staff");
             return;
         }
+        // A manual freeze/unfreeze changes the case, so an older disconnect notice no longer applies.
+        forgetPendingDisconnectBan(target.getUniqueId());
         if (isFrozen(target)) {
             frozen.remove(target.getUniqueId());
             frozenBy.remove(target.getUniqueId());
@@ -274,9 +296,27 @@ public class FreezeManager {
     private record UndoEntry(UUID targetUuid, long timestamp) {
     }
 
-    public void clearOnQuit(Player player) {
-        frozen.remove(player.getUniqueId());
-        frozenBy.remove(player.getUniqueId());
+    public void resumeOnJoin(Player player) {
+        if (!isFrozen(player)) return;
+        if (!plugin.getConfig().getBoolean("freeze.keep-on-reconnect", true)) {
+            clearFreeze(player.getUniqueId());
+            plugin.freezeScoreboard().hide(player);
+            return;
+        }
+        plugin.freezeScoreboard().show(player);
+        plugin.lang().send(player, "freeze.review-resumed");
+        plugin.lang().send(player, "freeze.chat-hint");
+        if (plugin.getConfig().getBoolean("freeze.give-blindness", false)) {
+            player.addPotionEffect(new org.bukkit.potion.PotionEffect(
+                    org.bukkit.potion.PotionEffectType.BLINDNESS, Integer.MAX_VALUE, 0, false, false, false));
+        }
+        notifyStaff(frozenBy.get(player.getUniqueId()), "freeze.review-reconnected", player.getName());
+    }
+
+    private void clearFreeze(UUID playerId) {
+        frozen.remove(playerId);
+        frozenBy.remove(playerId);
+        plugin.freezeScoreboard().forgetTimer(playerId);
     }
 
     private record DisconnectBan(UUID targetUuid, String targetName, String reason, UUID freezerUuid,

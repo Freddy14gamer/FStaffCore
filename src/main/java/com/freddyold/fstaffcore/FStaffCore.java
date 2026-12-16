@@ -77,6 +77,7 @@ public class FStaffCore extends JavaPlugin {
     private LangManager langManager;
     private StorageManager storageManager;
     private StaffModeManager staffModeManager;
+    private com.freddyold.fstaffcore.staff.shift.StaffShiftCommand staffShiftCommand;
     private FreezeManager freezeManager;
     private VanishManager vanishManager;
     private AnalyzerManager analyzerManager;
@@ -102,10 +103,13 @@ public class FStaffCore extends JavaPlugin {
     private org.bukkit.scheduler.BukkitTask dailySummaryTask;
     private volatile org.bukkit.configuration.file.YamlConfiguration activeConfiguration;
     private volatile boolean shuttingDown;
+    private long enabledAtNanos;
+    private com.freddyold.fstaffcore.staff.StaffPreferences staffPreferences;
 
     @Override
     public void onEnable() {
         long startupStarted = System.nanoTime();
+        enabledAtNanos = startupStarted;
         instance = this;
         shuttingDown = false;
 
@@ -122,6 +126,7 @@ public class FStaffCore extends JavaPlugin {
 
         // Order matters: lang and storage first, everything else depends on them.
         this.langManager = new LangManager(this);
+        this.staffPreferences = new com.freddyold.fstaffcore.staff.StaffPreferences(this);
         this.storageManager = new StorageManager(this);
         if (!storageManager.isReady()) {
             getLogger().severe("FStaffCore no puede iniciar sin su base de datos. Se desactiva para evitar sanciones sin registro; revisa el error anterior.");
@@ -150,6 +155,7 @@ public class FStaffCore extends JavaPlugin {
         restoreActiveMutes();
         registerListeners();
         registerCommands();
+        staffPreferences.start();
         setupMetrics();
         setupPlaceholderApi();
         setupPublicApi();
@@ -169,6 +175,8 @@ public class FStaffCore extends JavaPlugin {
     @Override
     public void onDisable() {
         shuttingDown = true;
+        if (staffPreferences != null) staffPreferences.stop();
+        if (staffShiftCommand != null) staffShiftCommand.stop();
         if (metrics != null) {
             metrics.shutdown();
         }
@@ -226,6 +234,7 @@ public class FStaffCore extends JavaPlugin {
         pm.registerEvents(new PanelGUIListener(this), this);
         pm.registerEvents(new ConfigGUIListener(this), this);
         pm.registerEvents(new MuteListener(this), this);
+        pm.registerEvents(new com.freddyold.fstaffcore.sanctions.SanctionLoginScreenListener(this), this);
         pm.registerEvents(new ChatInputListener(this), this);
         pm.registerEvents(new GenericPlayerSelectorListener(), this);
         pm.registerEvents(new GuiInteractionGuard(), this);
@@ -252,6 +261,13 @@ public class FStaffCore extends JavaPlugin {
     }
 
     private void registerCommands() {
+        var fshift = getCommand("fshift");
+        if (fshift != null) {
+            staffShiftCommand = new com.freddyold.fstaffcore.staff.shift.StaffShiftCommand(this);
+            fshift.setExecutor(staffShiftCommand);
+            fshift.setTabCompleter(staffShiftCommand);
+            getServer().getPluginManager().registerEvents(staffShiftCommand, this);
+        }
         var fsCommand = getCommand("fs");
         if (fsCommand != null) {
             CommandFS commandFS = new CommandFS(this);
@@ -464,6 +480,10 @@ public class FStaffCore extends JavaPlugin {
         return storageManager;
     }
 
+    public com.freddyold.fstaffcore.staff.StaffPreferences staffPreferences() {
+        return staffPreferences;
+    }
+
     public StaffModeManager staffMode() {
         return staffModeManager;
     }
@@ -534,6 +554,10 @@ public class FStaffCore extends JavaPlugin {
 
     public BuildModeManager buildMode() {
         return buildModeManager;
+    }
+
+    public long uptimeMillis() {
+        return java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - enabledAtNanos);
     }
 
     public boolean isShuttingDown() {

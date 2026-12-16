@@ -4,7 +4,6 @@ import com.freddyold.fstaffcore.FStaffCore;
 import com.freddyold.fstaffcore.storage.StorageManager;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
-import net.kyori.adventure.text.minimessage.MiniMessage;
 
 import java.util.UUID;
 
@@ -17,7 +16,6 @@ import java.util.UUID;
 public class SupervisionManager {
 
     private final FStaffCore plugin;
-    private final MiniMessage mm = MiniMessage.miniMessage();
 
     public SupervisionManager(FStaffCore plugin) {
         this.plugin = plugin;
@@ -26,39 +24,36 @@ public class SupervisionManager {
     public void sendStaffSummary(Player requester, UUID targetUuid) {
         String targetName = resolveName(targetUuid);
         plugin.storage().queryStaffSummary(targetUuid.toString(), summary -> {
-            requester.sendMessage(mm.deserialize("<gold><bold>== Actividad de " + targetName + " ==</bold></gold>"));
+            send(requester, "player-title", "player", targetName);
 
             if (summary.totalSessions() == 0 && summary.actionsByType().isEmpty()) {
-                requester.sendMessage(mm.deserialize("<gray>Sin actividad registrada todavía.</gray>"));
+                send(requester, "no-activity");
                 return;
             }
 
-            requester.sendMessage(mm.deserialize(
-                    "<yellow>Sesiones de staff: <white>" + summary.totalSessions() + "</white></yellow>"));
-            requester.sendMessage(mm.deserialize(
-                    "<yellow>Tiempo total en modo staff: <white>" + formatDuration(summary.totalDurationMillis()) + "</white></yellow>"));
+            send(requester, "sessions", "count", String.valueOf(summary.totalSessions()));
+            send(requester, "elapsed", "duration", formatDuration(summary.totalDurationMillis()));
 
             if (summary.actionsByType().isEmpty()) {
                 return;
             }
-            requester.sendMessage(mm.deserialize("<yellow>Acciones registradas:</yellow>"));
+            send(requester, "actions-label");
             summary.actionsByType().forEach((type, count) ->
-                    requester.sendMessage(mm.deserialize("<gray> - " + type + ": <white>" + count + "</white></gray>")));
+                    send(requester, "action-row", "type", type, "count", String.valueOf(count)));
         });
     }
 
     public void sendRanking(Player requester) {
         plugin.storage().queryRanking(10, rows -> {
             if (rows.isEmpty()) {
-                requester.sendMessage(mm.deserialize("<gray>Todavía no hay suficiente actividad para un ranking.</gray>"));
+                send(requester, "no-ranking");
                 return;
             }
-            requester.sendMessage(mm.deserialize("<gold><bold>== Staff más activo ==</bold></gold>"));
+            send(requester, "ranking-title");
             int position = 1;
             for (StorageManager.RankingRow row : rows) {
                 String name = resolveName(UUID.fromString(row.staffUuid()));
-                requester.sendMessage(mm.deserialize(
-                        "<yellow>" + position + ". <white>" + name + "</white> - " + row.actionCount() + " acciones</yellow>"));
+                send(requester, "ranking-row", "index", String.valueOf(position), "player", name, "count", String.valueOf(row.actionCount()));
                 position++;
             }
         });
@@ -72,10 +67,10 @@ public class SupervisionManager {
     public void sendAuditLog(Player requester, UUID staffUuidOrNull) {
         plugin.storage().queryRecentActions(staffUuidOrNull == null ? null : staffUuidOrNull.toString(), 20, actions -> {
             if (actions.isEmpty()) {
-                requester.sendMessage(mm.deserialize("<gray>Sin acciones registradas.</gray>"));
+                send(requester, "no-actions");
                 return;
             }
-            requester.sendMessage(mm.deserialize("<gold><bold>== Log de auditoría ==</bold></gold>"));
+            send(requester, "audit-title");
             var formatter = java.time.format.DateTimeFormatter.ofPattern("dd/MM HH:mm");
             for (var action : actions) {
                 String staffName = resolveName(UUID.fromString(action.staffUuid()));
@@ -83,8 +78,7 @@ public class SupervisionManager {
                 String time = java.time.Instant.ofEpochMilli(action.createdAt())
                         .atZone(java.time.ZoneId.systemDefault()).format(formatter);
                 String detail = action.detail() == null ? "" : " (" + action.detail() + ")";
-                requester.sendMessage(mm.deserialize("<gray>[" + time + "] <white>" + staffName + "</white> - "
-                        + action.actionType() + " -> <white>" + targetName + "</white>" + detail + "</gray>"));
+                send(requester, "audit-row", "time", time, "staff", staffName, "type", action.actionType(), "player", targetName, "detail", detail);
             }
         });
     }
@@ -93,13 +87,14 @@ public class SupervisionManager {
         String targetName = resolveName(targetUuid);
         plugin.storage().queryLatestSnapshot(targetUuid.toString(), snapshot -> {
             if (snapshot == null) {
-                requester.sendMessage(mm.deserialize("<gray>Sin snapshots guardados de " + targetName + ".</gray>"));
+                send(requester, "no-snapshot", "player", targetName);
                 return;
             }
-            requester.sendMessage(mm.deserialize("<gold><bold>== Último snapshot de " + targetName + " ==</bold></gold>"));
-            requester.sendMessage(mm.deserialize("<yellow>Ubicación: <white>" + snapshot.locationText() + "</white></yellow>"));
+            send(requester, "snapshot-title", "player", targetName);
+            send(requester, "snapshot-location", "value", snapshot.locationText());
             String inv = snapshot.inventoryText();
-            requester.sendMessage(mm.deserialize("<yellow>Inventario: <white>" + (inv == null || inv.isBlank() ? "(vacío)" : inv) + "</white></yellow>"));
+            if (inv == null || inv.isBlank()) send(requester, "snapshot-empty");
+            else send(requester, "snapshot-inventory", "value", inv);
         });
     }
 
@@ -107,14 +102,13 @@ public class SupervisionManager {
         String targetName = resolveName(targetUuid);
         plugin.storage().queryNotes(targetUuid.toString(), notes -> {
             if (notes.isEmpty()) {
-                requester.sendMessage(mm.deserialize("<gray>Sin notas sobre " + targetName + " todavía.</gray>"));
+                send(requester, "no-notes", "player", targetName);
                 return;
             }
-            requester.sendMessage(mm.deserialize("<gold><bold>== Notas sobre " + targetName + " ==</bold></gold>"));
+            send(requester, "notes-title", "player", targetName);
             for (StorageManager.NoteRow note : notes) {
                 String authorName = resolveName(UUID.fromString(note.authorUuid()));
-                requester.sendMessage(mm.deserialize(
-                        "<gray> - <white>" + authorName + "</white>: " + note.note() + "</gray>"));
+                send(requester, "note-row", "staff", authorName, "detail", note.note());
             }
         });
     }
@@ -129,33 +123,35 @@ public class SupervisionManager {
         plugin.storage().querySessionsToday(sessions ->
                 plugin.storage().querySanctionsToday(sanctions ->
                         plugin.storage().queryRanking(3, topStaff -> {
-                            var lines = new java.util.ArrayList<net.kyori.adventure.text.Component>();
-                            lines.add(mm.deserialize("<gold><bold>== Resumen diario de FStaff Core ==</bold></gold>"));
-                            lines.add(mm.deserialize("<yellow>Sesiones de staff hoy: <white>" + sessions + "</white></yellow>"));
-                            lines.add(mm.deserialize("<yellow>Sanciones aplicadas hoy: <white>" + sanctions + "</white></yellow>"));
-                            if (!topStaff.isEmpty()) {
-                                lines.add(mm.deserialize("<yellow>Staff más activo:</yellow>"));
-                                for (var row : topStaff) {
-                                    lines.add(mm.deserialize("<gray> - " + resolveName(UUID.fromString(row.staffUuid()))
-                                            + ": " + row.actionCount() + " acciones</gray>"));
+                            String channel = plugin.getConfig().getString("supervision.daily-summary-channel", "staffchat");
+                            if ("console".equalsIgnoreCase(channel)) {
+                                var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+                                dailyLines(null, sessions, sanctions, topStaff).forEach(line -> plugin.getLogger().info(plain.serialize(line)));
+                            } else {
+                                for (UUID uuid : plugin.staffMode().getActiveSessions().keySet()) {
+                                    Player staff = plugin.getServer().getPlayer(uuid);
+                                    if (staff != null) dailyLines(staff, sessions, sanctions, topStaff).forEach(staff::sendMessage);
                                 }
                             }
-                            deliver(lines);
                         })));
     }
 
-    private void deliver(java.util.List<net.kyori.adventure.text.Component> lines) {
-        String channel = plugin.getConfig().getString("supervision.daily-summary-channel", "staffchat");
-        if ("console".equalsIgnoreCase(channel)) {
-            lines.forEach(line -> plugin.getLogger().info(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(line)));
-            return;
+    private java.util.List<net.kyori.adventure.text.Component> dailyLines(Player recipient, long sessions,
+                                                                 long sanctions, java.util.List<StorageManager.RankingRow> topStaff) {
+        var lines = new java.util.ArrayList<net.kyori.adventure.text.Component>();
+        lines.add(plugin.lang().chatComponent(recipient, "supervision.daily-title"));
+        lines.add(plugin.lang().chatComponent(recipient, "supervision.sessions", "count", String.valueOf(sessions)));
+        lines.add(plugin.lang().chatComponent(recipient, "supervision.daily-sanctions", "count", String.valueOf(sanctions)));
+        for (int i = 0; i < topStaff.size(); i++) {
+            var row = topStaff.get(i);
+            lines.add(plugin.lang().chatComponent(recipient, "supervision.ranking-row", "index", String.valueOf(i + 1),
+                    "player", resolveName(UUID.fromString(row.staffUuid())), "count", String.valueOf(row.actionCount())));
         }
-        for (UUID uuid : plugin.staffMode().getActiveSessions().keySet()) {
-            Player staff = plugin.getServer().getPlayer(uuid);
-            if (staff != null) {
-                lines.forEach(staff::sendMessage);
-            }
-        }
+        return lines;
+    }
+
+    private void send(Player recipient, String key, String... args) {
+        plugin.lang().send(recipient, "supervision." + key, args);
     }
 
     private String resolveName(UUID uuid) {

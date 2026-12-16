@@ -63,7 +63,7 @@ public class CommandFSC implements CommandExecutor, TabCompleter {
             return;
         }
         if (args.length < 2) {
-            player.sendMessage("Uso: /fsc alerta <mensaje>");
+            plugin.lang().send(player, "chat-feedback.usage", "command", "/fsc alerta <mensaje>");
             return;
         }
         String message = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
@@ -76,7 +76,7 @@ public class CommandFSC implements CommandExecutor, TabCompleter {
             return;
         }
         if (args.length < 3) {
-            player.sendMessage("Uso: /fsc nota <jugador> <texto>");
+            plugin.lang().send(player, "chat-feedback.usage", "command", "/fsc nota <jugador> <texto>");
             return;
         }
         OfflinePlayer target = resolveTarget(args[1]);
@@ -91,7 +91,7 @@ public class CommandFSC implements CommandExecutor, TabCompleter {
             return;
         }
         if (args.length < 2) {
-            player.sendMessage("Uso: /fsc notas <jugador>");
+            plugin.lang().send(player, "chat-feedback.usage", "command", "/fsc notas <jugador>");
             return;
         }
         OfflinePlayer target = resolveTarget(args[1]);

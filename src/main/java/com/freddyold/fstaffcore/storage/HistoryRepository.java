@@ -24,8 +24,19 @@ public final class HistoryRepository {
         """;
     private HistoryRepository() { }
 
+    public record Filter(long createdFrom, long now, boolean activeOnly, boolean oldestFirst) {
+        public static Filter defaults() { return new Filter(Long.MIN_VALUE, System.currentTimeMillis(), false, false); }
+    }
+
+    public record Counts(int bans, int mutes, int kicks, int notes) { }
+
     public record Page(List<HistoryEntry> entries, int page, int pages, int total,
-                       List<String> reasons, int reasonPage, int reasonPages) { }
+                       List<String> reasons, int reasonPage, int reasonPages, Counts periodCounts) {
+        public Page(List<HistoryEntry> entries, int page, int pages, int total,
+                    List<String> reasons, int reasonPage, int reasonPages) {
+            this(entries, page, pages, total, reasons, reasonPage, reasonPages, null);
+        }
+    }
 
     public static Page page(Connection connection, String uuid, HistoryEntry.Kind kind, String reason,
                             int requested, int reasonPage) throws SQLException {
@@ -34,28 +45,40 @@ public final class HistoryRepository {
 
     public static Page page(Connection connection, String uuid, HistoryEntry.Kind kind, String reason,
                             int requested, int reasonPage, boolean includeReasons) throws SQLException {
-        String where = " WHERE (? IS NULL OR kind = ?) AND (? IS NULL OR reason = ?)";
+        return page(connection, uuid, kind, reason, requested, reasonPage, includeReasons, Filter.defaults());
+    }
+
+    private static final String WINDOW = " AND COALESCE(created_at, 0) >= ? AND (? = 0 OR "
+            + "(kind IN ('BAN', 'MUTE') AND active = 1 AND (expires_at <= 0 OR expires_at > ?)))";
+
+    public static Page page(Connection connection, String uuid, HistoryEntry.Kind kind, String reason,
+                            int requested, int reasonPage, boolean includeReasons, Filter filter) throws SQLException {
+        String where = " WHERE (? IS NULL OR kind = ?) AND (? IS NULL OR reason = ?)" + WINDOW;
         String from = " FROM (" + UNION + ")";
         int total;
         try (var st = connection.prepareStatement("SELECT COUNT(*)" + from + where)) {
             bind(st, uuid, kind, reason);
+            bindWindow(st, 9, filter);
             try (var rs = st.executeQuery()) { total = rs.next() ? rs.getInt(1) : 0; }
         }
         int pages = Math.max(1, (total + PAGE_SIZE - 1) / PAGE_SIZE);
         int page = Math.max(0, Math.min(requested, pages - 1));
         List<HistoryEntry> entries = new ArrayList<>();
         try (var st = connection.prepareStatement("SELECT *" + from + where
-                + " ORDER BY created_at DESC, kind, id DESC LIMIT ? OFFSET ?")) {
+                + (filter.oldestFirst() ? " ORDER BY created_at ASC, kind, id ASC" : " ORDER BY created_at DESC, kind, id DESC")
+                + " LIMIT ? OFFSET ?")) {
             bind(st, uuid, kind, reason);
-            st.setInt(9, PAGE_SIZE); st.setInt(10, page * PAGE_SIZE);
+            bindWindow(st, 9, filter);
+            st.setInt(12, PAGE_SIZE); st.setInt(13, page * PAGE_SIZE);
             try (var rs = st.executeQuery()) { while (rs.next()) entries.add(read(rs)); }
         }
         if (!includeReasons) return new Page(List.copyOf(entries), page, pages, total, List.of(), 0, 1);
-        String reasonWhere = " WHERE (? IS NULL OR kind = ?) AND reason IS NOT NULL";
+        String reasonWhere = " WHERE (? IS NULL OR kind = ?) AND reason IS NOT NULL" + WINDOW;
         int reasonCount;
         try (var st = connection.prepareStatement("SELECT COUNT(DISTINCT reason)" + from + reasonWhere)) {
             bindTarget(st, uuid); st.setString(5, kind == null ? null : kind.name());
             st.setString(6, kind == null ? null : kind.name());
+            bindWindow(st, 7, filter);
             try (var rs = st.executeQuery()) { reasonCount = rs.next() ? rs.getInt(1) : 0; }
         }
         int reasonPages = Math.max(1, (reasonCount + 20) / 21);
@@ -64,10 +87,42 @@ public final class HistoryRepository {
         try (var st = connection.prepareStatement("SELECT DISTINCT reason" + from + reasonWhere
                 + " ORDER BY reason COLLATE NOCASE LIMIT 21 OFFSET ?")) {
             bindTarget(st, uuid); st.setString(5, kind == null ? null : kind.name());
-            st.setString(6, kind == null ? null : kind.name()); st.setInt(7, rp * 21);
+            st.setString(6, kind == null ? null : kind.name());
+            bindWindow(st, 7, filter); st.setInt(10, rp * 21);
             try (var rs = st.executeQuery()) { while (rs.next()) reasons.add(rs.getString(1)); }
         }
-        return new Page(List.copyOf(entries), page, pages, total, List.copyOf(reasons), rp, reasonPages);
+        return new Page(List.copyOf(entries), page, pages, total, List.copyOf(reasons), rp, reasonPages,
+                counts(connection, uuid, filter.createdFrom()));
+    }
+
+    private static void bindWindow(PreparedStatement statement, int start, Filter filter) throws SQLException {
+        statement.setLong(start, filter.createdFrom());
+        statement.setInt(start + 1, filter.activeOnly() ? 1 : 0);
+        statement.setLong(start + 2, filter.now());
+    }
+
+    private static Counts counts(Connection connection, String uuid, long from) throws SQLException {
+        var totals = new int[HistoryEntry.Kind.values().length];
+        try (var st = connection.prepareStatement("SELECT kind, COUNT(*) AS n FROM (" + UNION
+                + ") WHERE COALESCE(created_at, 0) >= ? GROUP BY kind")) {
+            bindTarget(st, uuid);
+            st.setLong(5, from);
+            try (var rs = st.executeQuery()) {
+                while (rs.next()) totals[HistoryEntry.Kind.valueOf(rs.getString("kind")).ordinal()] = rs.getInt("n");
+            }
+        }
+        return new Counts(totals[HistoryEntry.Kind.BAN.ordinal()], totals[HistoryEntry.Kind.MUTE.ordinal()],
+                totals[HistoryEntry.Kind.KICK.ordinal()], totals[HistoryEntry.Kind.NOTE.ordinal()]);
+    }
+
+    /** A history ID belongs to one source table and one target, never to the entire server. */
+    static HistoryEntry lookup(Connection connection, String uuid, HistoryEntry.Kind kind, long id) throws SQLException {
+        try (var st = connection.prepareStatement("SELECT * FROM (" + UNION + ") WHERE kind = ? AND id = ?")) {
+            bindTarget(st, uuid);
+            st.setString(5, kind.name());
+            st.setLong(6, id);
+            try (var rs = st.executeQuery()) { return rs.next() ? read(rs) : null; }
+        }
     }
 
     public static HistoryEntry current(Connection connection, HistoryEntry selected) throws SQLException {

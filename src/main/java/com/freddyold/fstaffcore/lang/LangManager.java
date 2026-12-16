@@ -112,6 +112,10 @@ public class LangManager {
         }
     }
 
+    public void clearPlayerLanguage(UUID playerId) {
+        playerLanguage.remove(playerId);
+    }
+
     public String getPlayerLanguage(Player player) {
         return playerLanguage.getOrDefault(player.getUniqueId(), defaultLanguage);
     }
@@ -162,8 +166,16 @@ public class LangManager {
         return SafeMessage.format(raw(player, key), placeholders);
     }
 
+    /** Use this for chat; component() remains the unchanged rendering path for menus and screens. */
+    public Component chatComponent(Player player, String key, String... placeholders) {
+        Component body = component(player, key, placeholders);
+        if (player != null && hasCustomText(player, key)) return body;
+        String lang = player != null ? getPlayerLanguage(player) : defaultLanguage;
+        return ChatTheme.render(key, "es".equalsIgnoreCase(lang), body);
+    }
+
     public void send(Player player, String key, String... placeholders) {
-        player.sendMessage(component(player, key, placeholders));
+        player.sendMessage(chatComponent(player, key, placeholders));
     }
 
 }

@@ -9,7 +9,7 @@ import java.util.Map;
 
 /** Conserva la pantalla y la propuesta sin volver a abrir el inventario en cada clic. */
 public final class ConfigGUIHolder implements FStaffGuiHolder {
-    public enum Stage { CATEGORIES, GROUPS, CATEGORY, DETAIL, CHOICES, LIST, RECORD, CONFIRM }
+    public enum Stage { CATEGORIES, GROUPS, CATEGORY, DETAIL, CHOICES, LIST, RECORD, CONFIRM, RESULT }
     Stage stage;
     final Player staff;
     ConfigCategory category;
@@ -19,14 +19,17 @@ public final class ConfigGUIHolder implements FStaffGuiHolder {
     String branch = "";
     ConfigTopic topic;
     boolean advanced, modifiedOnly;
+    String applyFilter = "";
+    ConfigGUIFeedback feedback;
+    Stage feedbackReturn;
     private Origin searchOrigin;
     private record Origin(Stage stage, ConfigCategory category, String branch, ConfigTopic topic,
-                          boolean advanced, boolean modifiedOnly, int page) { }
+                          boolean advanced, boolean modifiedOnly, String applyFilter, int page) { }
 
     /** Una búsqueda nueva conserva su origen. Refinarla no crea una pila de búsquedas. */
     void globalSearch(String input, boolean modified) {
         if (searchOrigin == null)
-            searchOrigin = new Origin(stage, category, branch, topic, advanced, modifiedOnly, page);
+            searchOrigin = new Origin(stage, category, branch, topic, advanced, modifiedOnly, applyFilter, page);
         search = input.strip();
         category = null;
         topic = null;
@@ -34,7 +37,13 @@ public final class ConfigGUIHolder implements FStaffGuiHolder {
         page = 0;
         advanced = true;
         modifiedOnly = modified;
+        if (!modified) applyFilter = "";
         stage = Stage.CATEGORY;
+    }
+
+    /** Global search and audit results always open a setting for inspection first. */
+    boolean browseOnly() {
+        return stage == Stage.CATEGORY && category == null && advanced;
     }
 
     boolean restoreSearchOrigin() {
@@ -45,6 +54,7 @@ public final class ConfigGUIHolder implements FStaffGuiHolder {
         topic = searchOrigin.topic();
         advanced = searchOrigin.advanced();
         modifiedOnly = searchOrigin.modifiedOnly();
+        applyFilter = searchOrigin.applyFilter();
         page = searchOrigin.page();
         search = "";
         searchOrigin = null;

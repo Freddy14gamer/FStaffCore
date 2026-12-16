@@ -26,10 +26,12 @@ import java.util.concurrent.ConcurrentHashMap;
 public class StaffModeManager {
 
     private final FStaffCore plugin;
+    private final StaffSessionStore recovery;
     private final Map<UUID, StaffSession> activeSessions = new ConcurrentHashMap<>();
 
     public StaffModeManager(FStaffCore plugin) {
         this.plugin = plugin;
+        this.recovery = new StaffSessionStore(plugin.getDataFolder().toPath().resolve("staff-recovery"));
     }
 
     public boolean isInStaffMode(Player player) {
@@ -54,7 +56,7 @@ public class StaffModeManager {
             return false;
         } else {
             enter(player);
-            return true;
+            return isInStaffMode(player);
         }
     }
 
@@ -63,14 +65,23 @@ public class StaffModeManager {
             return;
         }
 
+        if (recovery.exists(player.getUniqueId()) && !restorePending(player)) return;
+        purgeOrphanKit(player);
         StaffSession session = new StaffSession(
                 player.getUniqueId(),
-                player.getInventory().getContents().clone(),
-                player.getInventory().getArmorContents().clone(),
+                copyItems(player.getInventory().getContents()),
+                copyItems(player.getInventory().getArmorContents()),
                 player.getGameMode(),
                 player.getLocation().clone(),
                 System.currentTimeMillis()
         );
+        try {
+            recovery.save(session);
+        } catch (java.io.IOException ex) {
+            plugin.getLogger().log(java.util.logging.Level.WARNING, "Could not save pre-staff inventory.", ex);
+            plugin.lang().send(player, "staffmode.snapshot-error");
+            return;
+        }
         activeSessions.put(player.getUniqueId(), session);
         applyStaffState(player);
 
@@ -122,9 +133,8 @@ public class StaffModeManager {
         }
 
         plugin.buildMode().clearOnQuit(player);
-        player.getInventory().setContents(session.savedInventory());
-        player.getInventory().setArmorContents(session.savedArmor());
-        player.setGameMode(session.savedGameMode());
+        restoreInventory(player, session);
+        finishRecovery(player);
 
         plugin.storage().logSessionComplete(player.getUniqueId().toString(), session.enteredAtMillis(), System.currentTimeMillis());
         plugin.watch().notify(player.getUniqueId(), "salió del modo staff");
@@ -169,6 +179,8 @@ public class StaffModeManager {
     public void resumeIfNeeded(Player player) {
         StaffSession session = activeSessions.get(player.getUniqueId());
         if (session == null) {
+            if (recovery.exists(player.getUniqueId())) restorePending(player);
+            else purgeOrphanKit(player);
             return;
         }
         if (player.hasPermission("fstaffmode.use")) {
@@ -177,10 +189,56 @@ public class StaffModeManager {
         } else {
             activeSessions.remove(player.getUniqueId());
             plugin.buildMode().clearOnQuit(player);
-            player.getInventory().setContents(session.savedInventory());
-            player.getInventory().setArmorContents(session.savedArmor());
-            player.setGameMode(session.savedGameMode());
+            restoreInventory(player, session);
+            finishRecovery(player);
             plugin.storage().logSessionComplete(player.getUniqueId().toString(), session.enteredAtMillis(), System.currentTimeMillis());
         }
+    }
+    private static ItemStack[] copyItems(ItemStack[] items) {
+        return java.util.Arrays.stream(items).map(item -> item == null ? null : item.clone()).toArray(ItemStack[]::new);
+    }
+
+    private void restoreInventory(Player player, StaffSession session) {
+        player.getInventory().setContents(copyItems(session.savedInventory()));
+        player.getInventory().setArmorContents(copyItems(session.savedArmor()));
+        player.setGameMode(session.savedGameMode());
+        purgeOrphanKit(player);
+    }
+
+    private boolean restorePending(Player player) {
+        try {
+            StaffSession snapshot = recovery.read(player.getUniqueId());
+            restoreInventory(player, snapshot);
+            if (!finishRecovery(player)) return false;
+            plugin.lang().send(player, "staffmode.recovered");
+            return true;
+        } catch (java.io.IOException | IllegalArgumentException ex) {
+            plugin.getLogger().log(java.util.logging.Level.WARNING, "Could not restore pre-staff inventory; snapshot kept.", ex);
+            plugin.lang().send(player, "staffmode.recovery-error");
+            return false;
+        }
+    }
+
+    private boolean finishRecovery(Player player) {
+        if (!recovery.exists(player.getUniqueId())) return true;
+        try {
+            player.saveData();
+            recovery.remove(player.getUniqueId());
+            return true;
+        } catch (java.io.IOException | RuntimeException ex) {
+            plugin.getLogger().log(java.util.logging.Level.WARNING, "Could not complete staff inventory recovery; snapshot kept.", ex);
+            return false;
+        }
+    }
+
+    /** An old build may have left a kit behind with no recoverable snapshot.
+     * Remove only items tagged by our kit, never ordinary items of the same material. */
+    private void purgeOrphanKit(Player player) {
+        var inventory = player.getInventory();
+        ItemStack[] slots = inventory.getContents();
+        for (int i = 0; i < slots.length; i++) {
+            if (StaffKit.isKitItem(plugin, slots[i])) inventory.setItem(i, null);
+        }
+        if (StaffKit.isKitItem(plugin, player.getItemOnCursor())) player.setItemOnCursor(null);
     }
 }

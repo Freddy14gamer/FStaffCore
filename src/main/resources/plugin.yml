@@ -1,5 +1,5 @@
 name: FStaffCore
-version: '1.2.0'
+version: '1.2.1'
 main: com.freddyold.fstaffcore.FStaffCore
 api-version: '1.19'
 author: Freddyold
@@ -11,6 +11,10 @@ commands:
     description: Main FStaffCore command - toggle staff mode and access utility subcommands.
     usage: /fs [subcomando]
     aliases: [staffmode, fstaff]
+  fshift:
+    description: Private tools for your current staff shift.
+    usage: /fshift [status | break | snooze | check | end | help]
+    permission: fstaffmode.use
   fsc:
     description: FStaffCore staff communication commands.
     usage: /fsc [subcomando]
@@ -56,6 +60,9 @@ permissions:
     default: op
   fstaffmode.freeze:
     description: Allows freezing/unfreezing players.
+    default: op
+  fstaffmode.freeze.autoban:
+    description: Opt in to automatic disconnect bans when the server enables them.
     default: op
   fstaffmode.analyzer:
     description: Allows using the 6-check analyzer tool.

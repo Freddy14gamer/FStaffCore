@@ -83,4 +83,24 @@ public class EasterEggRepositoryTest {
         try { EasterEggRepository.claim(db, "freddyold", "a", "192.0.2.1"); fail("Se esperaba el fallo SQLite."); }
         catch (SQLException expected) { assertTrue(db.getAutoCommit()); assertEquals(0, count()); }
     }
+
+    @Test public void recordedAndClaimedTriggersShareLookupAndCounting() throws Exception {
+        EasterEggRepository.record(db, "one", "a", "192.0.2.1", 1000);
+        EasterEggRepository.record(db, "one", "legacy", null, 2000);
+        assertTrue(EasterEggRepository.hasTriggered(db, "one", "a", "192.0.2.2"));
+        assertTrue(EasterEggRepository.hasTriggered(db, "one", "b", "192.0.2.1"));
+        assertTrue(EasterEggRepository.hasTriggered(db, "one", "legacy", null));
+        assertFalse(EasterEggRepository.hasTriggered(db, "one", "c", null));
+        assertFalse(EasterEggRepository.hasTriggered(db, "two", "a", "192.0.2.1"));
+        assertNull(EasterEggRepository.claim(db, "one", "b", "192.0.2.1"));
+
+        var claim = EasterEggRepository.claim(db, "two", "a", "192.0.2.1");
+        assertNotNull(claim);
+        assertTrue(EasterEggRepository.hasTriggered(db, "two", "a", null));
+        assertEquals(2, EasterEggRepository.count(db, "one"));
+        assertEquals(1, EasterEggRepository.count(db, "two"));
+        assertTrue(EasterEggRepository.release(db, claim));
+        assertEquals(0, EasterEggRepository.count(db, "two"));
+        assertEquals(2, EasterEggRepository.count(db, "one"));
+    }
 }

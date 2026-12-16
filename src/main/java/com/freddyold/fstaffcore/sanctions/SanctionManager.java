@@ -278,7 +278,7 @@ public class SanctionManager {
             case KICK -> {
                 Player online = target.getPlayer();
                 if (online != null) {
-                    online.kick(plugin.lang().component(online, "suite.kick-message", "reason", visible));
+                    online.kick(SanctionScreen.kick(plugin, online, visible));
                 }
             }
             case MUTE -> {
@@ -299,7 +299,7 @@ public class SanctionManager {
                 }
                 Player online = target.getPlayer();
                 if (online != null) {
-                    online.kick(plugin.lang().component(online, "suite.ban-message", "reason", visible));
+                    online.kick(SanctionScreen.ban(plugin, online, visible, expiry));
                 }
                 String banKey = sanction.isIpBan() ? sanction.ipAddress() : targetName;
                 trackBanRuntimeChange(sanction.isIpBan() ? "IP" : "NAME", banKey);

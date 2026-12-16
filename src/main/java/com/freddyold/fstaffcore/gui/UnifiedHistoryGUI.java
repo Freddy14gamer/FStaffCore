@@ -21,6 +21,7 @@ import java.util.ArrayList;
 /** El mismo inventario sirve para ver, filtrar y gestionar las sanciones. */
 public final class UnifiedHistoryGUI {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    static final int SUMMARY=0, ACTIVE=7, REPORTS=9, JUMP=44, PERIOD=46, SORT=52;
     private UnifiedHistoryGUI() { }
 
     public static void open(FStaffCore plugin, Player staff, OfflinePlayer target) {
@@ -87,7 +88,8 @@ public final class UnifiedHistoryGUI {
         holder.busy = true;
         int revision = holder.revision;
         plugin.storage().queryHistoryPage(holder.target.getUniqueId().toString(), holder.category, holder.reason,
-                holder.page, holder.reasonPage, holder.stage == UnifiedHistoryHolder.Stage.FILTER, page -> {
+                holder.page, holder.reasonPage, holder.stage == UnifiedHistoryHolder.Stage.FILTER,
+                holder.queryFilter(System.currentTimeMillis()), page -> {
                     holder.busy = false;
                     try {
                         if (!visible(holder) || revision != holder.revision) return;
@@ -182,6 +184,7 @@ public final class UnifiedHistoryGUI {
             if (page.entries().isEmpty()) prepared.setItem(22, item(plugin, holder, Material.PAPER, "empty"));
             navigation(plugin, holder, prepared, holder.page, holder.pages);
         }
+        reviewControls(plugin, holder, prepared, page.periodCounts());
         if (holder.stage == UnifiedHistoryHolder.Stage.FILTER || holder.readOnly)
             prepared.setItem(45, item(plugin, holder, Material.ARROW, "back"));
         else if (holder.returnToReports != null)
@@ -190,6 +193,36 @@ public final class UnifiedHistoryGUI {
             prepared.setItem(45, item(plugin, holder, Material.ARROW, "panel"));
         prepared.setItem(53, item(plugin, holder, Material.BARRIER, "close"));
         update(plugin, holder, prepared);
+    }
+
+    private static void reviewControls(FStaffCore plugin, UnifiedHistoryHolder holder, Inventory inventory,
+                                       HistoryRepository.Counts counts) {
+        String period = label(plugin, holder, holder.period.key);
+        inventory.setItem(PERIOD, selected(plugin, ItemBuilder.of(Material.CLOCK,
+                label(plugin, holder, "period"), period, label(plugin, holder, "period-hint")),
+                holder.period != UnifiedHistoryHolder.Period.ALL));
+        inventory.setItem(ACTIVE, selected(plugin, ItemBuilder.of(Material.LIME_DYE,
+                label(plugin, holder, "active-filter"), label(plugin, holder, holder.activeOnly ? "active-only" : "active-all"),
+                label(plugin, holder, "active-hint")), holder.activeOnly));
+        inventory.setItem(SORT, ItemBuilder.of(Material.COMPARATOR, label(plugin, holder, "sort-order"),
+                label(plugin, holder, holder.oldestFirst ? "sort-oldest" : "sort-newest")));
+        if (holder.stage == UnifiedHistoryHolder.Stage.LIST) {
+            if (StaffAuthorization.canView(holder.viewer,"fstaffmode.use")) {
+                inventory.setItem(REPORTS, ItemBuilder.of(Material.BELL, label(plugin, holder, "received-reports"),
+                        label(plugin, holder, "received-reports-hint")));
+            }
+            inventory.setItem(SUMMARY, ItemBuilder.of(Material.BOOK, label(plugin, holder, "period-summary"),
+                    label(plugin, holder, "summary-open")));
+            if (!holder.readOnly) inventory.setItem(JUMP, ItemBuilder.of(Material.NAME_TAG,
+                    label(plugin, holder, "jump-id"), label(plugin, holder, "jump-hint")));
+        } else if (counts != null) {
+            inventory.setItem(SUMMARY, ItemBuilder.of(Material.BOOK, label(plugin, holder, "period-summary"), period,
+                    label(plugin, holder, "count-bans", "count", Integer.toString(counts.bans())),
+                    label(plugin, holder, "count-mutes", "count", Integer.toString(counts.mutes())),
+                    label(plugin, holder, "count-kicks", "count", Integer.toString(counts.kicks())),
+                    label(plugin, holder, "count-notes", "count", Integer.toString(counts.notes())),
+                    label(plugin, holder, "summary-scope")));
+        }
     }
 
     static boolean canAct(FStaffCore plugin, UnifiedHistoryHolder holder) {
@@ -212,10 +245,12 @@ public final class UnifiedHistoryGUI {
         Inventory prepared = Bukkit.createInventory(holder, 54);
         prepared.setItem(4, skull(plugin, holder));
         prepared.setItem(22, entryItem(plugin, holder, holder.selected));
-        prepared.setItem(49, ItemBuilder.of(Material.BOOK, label(plugin, holder, "position",
-                "index", Integer.toString(holder.selectedIndex + 1), "total", Integer.toString(holder.total)),
+        String position = holder.selectedIndex < 0 ? label(plugin, holder, "jump-result")
+                : label(plugin, holder, "position", "index", Integer.toString(holder.selectedIndex + 1),
+                "total", Integer.toString(holder.total));
+        prepared.setItem(49, ItemBuilder.of(Material.BOOK, position,
                 text(plugin, holder, "id-line", "id", holder.selected.kind() + "-" + holder.selected.id())));
-        if (holder.stage == UnifiedHistoryHolder.Stage.DETAIL) {
+        if (holder.stage == UnifiedHistoryHolder.Stage.DETAIL && holder.selectedIndex >= 0) {
             if (holder.selectedIndex > 0) prepared.setItem(48, ItemBuilder.of(Material.ARROW, label(plugin, holder, "previous-entry")));
             if (holder.selectedIndex + 1 < holder.total) prepared.setItem(50, ItemBuilder.of(Material.ARROW, label(plugin, holder, "next-entry")));
         }

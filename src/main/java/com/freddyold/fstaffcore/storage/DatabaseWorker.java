@@ -3,6 +3,7 @@ package com.freddyold.fstaffcore.storage;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -11,6 +12,7 @@ final class DatabaseWorker {
 
     private final Logger logger;
     private final ExecutorService executor;
+    private final AtomicInteger queued = new AtomicInteger();
     private boolean closing;
 
     DatabaseWorker(Logger logger) {
@@ -26,13 +28,25 @@ final class DatabaseWorker {
         if (closing) {
             return;
         }
-        executor.execute(() -> {
-            try {
-                operation.run();
-            } catch (RuntimeException error) {
-                logger.log(Level.SEVERE, "Fallo en una tarea de almacenamiento.", error);
-            }
-        });
+        queued.incrementAndGet();
+        try {
+            executor.execute(() -> {
+                queued.decrementAndGet();
+                try {
+                    operation.run();
+                } catch (RuntimeException error) {
+                    logger.log(Level.SEVERE, "Fallo en una tarea de almacenamiento.", error);
+                }
+            });
+        } catch (RuntimeException error) {
+            queued.decrementAndGet();
+            throw error;
+        }
+    }
+
+    /** Waiting operations only; the active operation and the internal close step are excluded. */
+    int queuedOperations() {
+        return queued.get();
     }
 
     void close(Runnable closeConnection) {

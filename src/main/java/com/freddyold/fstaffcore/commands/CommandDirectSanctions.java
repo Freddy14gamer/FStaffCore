@@ -42,7 +42,7 @@ public class CommandDirectSanctions implements CommandExecutor, TabCompleter {
             return true;
         }
         if (args.length < 1) {
-            staff.sendMessage("Uso: /" + label + " <jugador> ...");
+            plugin.lang().send(staff, "chat-feedback.usage", "command", "/" + label + " <jugador> …");
             return true;
         }
 
@@ -75,7 +75,7 @@ public class CommandDirectSanctions implements CommandExecutor, TabCompleter {
         if (command.equals("fbanip")) {
             Player online = plugin.getServer().getPlayerExact(targetName);
             if (online == null || online.getAddress() == null || online.getAddress().getAddress() == null) {
-                staff.sendMessage("Ese jugador debe estar conectado para preparar un baneo de IP.");
+                plugin.lang().send(staff, "chat-feedback.ip-target-offline");
                 plugin.sanctions().discardDraft(staff);
                 return true;
             }
@@ -96,7 +96,7 @@ public class CommandDirectSanctions implements CommandExecutor, TabCompleter {
 
     private void handleTimedBan(Player staff, String[] args) {
         if (args.length < 2) {
-            staff.sendMessage("Uso: /ftempban <jugador> <duración> <motivo>");
+            plugin.lang().send(staff, "chat-feedback.usage", "command", "/ftempban <jugador> <duración> <motivo>");
             return;
         }
         Long duration = parseDuration(staff, args[1]);
@@ -111,19 +111,19 @@ public class CommandDirectSanctions implements CommandExecutor, TabCompleter {
     private void handleBanIp(Player staff, String[] args, Long durationMillis) {
         Player target = plugin.getServer().getPlayer(args[0]);
         if (target == null) {
-            staff.sendMessage("El jugador debe estar en línea para banear su IP.");
+            plugin.lang().send(staff, "chat-feedback.ip-target-offline");
             return;
         }
         String reason = reasonFrom(args, 1);
         boolean ok = plugin.sanctions().directBanIp(staff, target, durationMillis, reason, true);
         if (!ok) {
-            staff.sendMessage("No se pudo obtener la IP de ese jugador.");
+            plugin.lang().send(staff, "chat-feedback.ip-unavailable");
         }
     }
 
     private void handleTimedBanIp(Player staff, String[] args) {
         if (args.length < 2) {
-            staff.sendMessage("Uso: /ftempbanip <jugador> <duración> <motivo>");
+            plugin.lang().send(staff, "chat-feedback.usage", "command", "/ftempbanip <jugador> <duración> <motivo>");
             return;
         }
         Long duration = parseDuration(staff, args[1]);
@@ -132,13 +132,13 @@ public class CommandDirectSanctions implements CommandExecutor, TabCompleter {
         }
         Player target = plugin.getServer().getPlayer(args[0]);
         if (target == null) {
-            staff.sendMessage("El jugador debe estar en línea para banear su IP.");
+            plugin.lang().send(staff, "chat-feedback.ip-target-offline");
             return;
         }
         String reason = reasonFrom(args, 2);
         boolean ok = plugin.sanctions().directBanIp(staff, target, duration, reason, true);
         if (!ok) {
-            staff.sendMessage("No se pudo obtener la IP de ese jugador.");
+            plugin.lang().send(staff, "chat-feedback.ip-unavailable");
         }
     }
 
@@ -150,7 +150,7 @@ public class CommandDirectSanctions implements CommandExecutor, TabCompleter {
 
     private void handleTimedMute(Player staff, String[] args) {
         if (args.length < 2) {
-            staff.sendMessage("Uso: /ftempmute <jugador> <duración> <motivo>");
+            plugin.lang().send(staff, "chat-feedback.usage", "command", "/ftempmute <jugador> <duración> <motivo>");
             return;
         }
         Long duration = parseDuration(staff, args[1]);
@@ -165,7 +165,7 @@ public class CommandDirectSanctions implements CommandExecutor, TabCompleter {
     private void handleKick(Player staff, String[] args) {
         Player target = plugin.getServer().getPlayer(args[0]);
         if (target == null) {
-            staff.sendMessage("Ese jugador no está en línea.");
+            plugin.lang().send(staff, "chat-feedback.player-offline");
             return;
         }
         String reason = reasonFrom(args, 1);
@@ -174,7 +174,7 @@ public class CommandDirectSanctions implements CommandExecutor, TabCompleter {
 
     private void handleUnban(Player staff, String[] args) {
         if (args.length < 2) {
-            staff.sendMessage("Uso: /funban <jugador> <motivo>");
+            plugin.lang().send(staff, "chat-feedback.usage", "command", "/funban <jugador> <motivo>");
             return;
         }
         String reason = reasonFrom(args, 1);
@@ -183,7 +183,7 @@ public class CommandDirectSanctions implements CommandExecutor, TabCompleter {
 
     private void handleUnmute(Player staff, String[] args) {
         if (args.length < 2) {
-            staff.sendMessage("Uso: /funmute <jugador> <motivo>");
+            plugin.lang().send(staff, "chat-feedback.usage", "command", "/funmute <jugador> <motivo>");
             return;
         }
         OfflinePlayer target = resolve(args[0]);
@@ -207,7 +207,7 @@ public class CommandDirectSanctions implements CommandExecutor, TabCompleter {
         try {
             return plugin.sanctions().parseDurationMillis(label);
         } catch (Exception e) {
-            staff.sendMessage("Duración inválida. Usa un formato como 1h, 1d, 30m.");
+            plugin.lang().send(staff, "chat-feedback.invalid-duration");
             return null;
         }
     }

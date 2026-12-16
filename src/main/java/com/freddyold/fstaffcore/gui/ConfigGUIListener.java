@@ -5,6 +5,7 @@ import com.freddyold.fstaffcore.config.ConfigurationManager;
 import com.freddyold.fstaffcore.config.ConfigControl;
 import com.freddyold.fstaffcore.config.ConfigSetting;
 import com.freddyold.fstaffcore.util.StaffAuthorization;
+import net.kyori.adventure.text.event.ClickEvent;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -33,7 +34,7 @@ public final class ConfigGUIListener implements Listener {
         if (slot == 45) { back(h); return; }
         if (slot == 47 && (h.stage == ConfigGUIHolder.Stage.CATEGORIES || h.stage == ConfigGUIHolder.Stage.CATEGORY)) {
             if (h.stage == ConfigGUIHolder.Stage.CATEGORIES) h.globalSearch("", true);
-            else { h.modifiedOnly = !h.modifiedOnly; h.page = 0; }
+            else { h.modifiedOnly = !h.modifiedOnly; h.applyFilter = ""; h.page = 0; }
             ConfigGUI.render(plugin, h); return;
         }
         if (slot == 52 && (h.stage == ConfigGUIHolder.Stage.CATEGORIES || h.stage == ConfigGUIHolder.Stage.GROUPS || h.stage == ConfigGUIHolder.Stage.CATEGORY || h.stage == ConfigGUIHolder.Stage.CHOICES)) {
@@ -51,6 +52,11 @@ public final class ConfigGUIListener implements Listener {
                 reopen(h);
             }); return;
         }
+        if (slot == 8 && h.stage == ConfigGUIHolder.Stage.CATEGORY && h.category == null && h.modifiedOnly) {
+            h.applyFilter = ConfigGUI.nextApplyFilter(h.applyFilter, event.isRightClick());
+            h.page = 0;
+            ConfigGUI.render(plugin, h); return;
+        }
         if (slot == 8 && (h.stage == ConfigGUIHolder.Stage.GROUPS || h.stage == ConfigGUIHolder.Stage.CATEGORY) && !h.advanced && h.category != null) {
             h.advanced = true; h.topic = null; h.page = 0; h.stage = ConfigGUIHolder.Stage.CATEGORY;
             ConfigGUI.render(plugin, h); return;
@@ -65,7 +71,8 @@ public final class ConfigGUIListener implements Listener {
             case GROUPS -> {
                 var topic = h.topics.get(slot); if (topic == null) return;
                 h.page = 0;
-                if (topic.branch()) { h.branch = topic.key(); h.topic = null; }
+                if (topic.key().equals("author-advanced")) { h.advanced = true; h.topic = null; h.stage = ConfigGUIHolder.Stage.CATEGORY; }
+                else if (topic.branch()) { h.branch = topic.key(); h.topic = null; }
                 else { h.topic = topic; h.stage = ConfigGUIHolder.Stage.CATEGORY; }
             }
             case CATEGORY -> {
@@ -74,7 +81,8 @@ public final class ConfigGUIListener implements Listener {
                 else if (h.entries.containsKey(slot)) {
                     h.changedIndex = -1; h.selectorParent = h.stage;
                     h.setting = h.entries.get(slot); h.expected = h.displayedValues.get(slot); h.reload = false;
-                    if (event.isRightClick() || !h.setting.editable() || !StaffAuthorization.canExecute(staff, "fstaffmode.config")) h.stage = ConfigGUIHolder.Stage.DETAIL;
+                    if (h.browseOnly() || event.isRightClick() || !h.setting.editable()
+                            || !StaffAuthorization.canExecute(staff, "fstaffmode.config")) h.stage = ConfigGUIHolder.Stage.DETAIL;
                     else switch (ConfigControl.type(h.setting)) {
                         case TOGGLE -> propose(h, !Boolean.TRUE.equals(h.expected), ConfigGUIHolder.Stage.CATEGORY, false);
                         case CHOICE, POSITION -> { h.choicePage = 0; h.choiceSearch = ""; h.stage = ConfigGUIHolder.Stage.CHOICES; }
@@ -84,7 +92,14 @@ public final class ConfigGUIListener implements Listener {
                 } else return;
             }
             case DETAIL -> {
-                if (!mayEdit(staff) || h.setting == null || !h.setting.editable()) return;
+                if (h.setting == null) return;
+                if (slot == 51) {
+                    String path = h.setting.path();
+                    staff.sendMessage(plugin.lang().chatComponent(staff, "config-editor.ux-copy-path-message", "path", path)
+                            .clickEvent(ClickEvent.copyToClipboard(path)));
+                    return;
+                }
+                if (!mayEdit(staff) || !h.setting.editable()) return;
                 if (slot == 41) { h.changedIndex = -1; propose(h, h.setting.defaultValue(), h.stage, true); }
                 else if (ConfigControl.type(h.setting) == ConfigControl.Type.NUMBER && List.of(20, 24, 29, 33).contains(slot)) {
                     int steps = switch (slot) { case 20 -> -1; case 24 -> 1; case 29 -> -10; default -> 10; };
@@ -143,6 +158,7 @@ public final class ConfigGUIListener implements Listener {
             }
             case CONFIRM -> {
                 if (slot != 40 || !event.isLeftClick() || !mayEdit(staff)) return;
+                var affected = h.reload ? null : h.setting;
                 var result = h.reload ? plugin.configuration().reload(staff) : plugin.configuration().change(staff, h.setting, h.expected, h.proposed);
                 sendResult(plugin, staff, result);
                 if (h.reload) { if (result.success()) { h.reload = false; h.stage = ConfigGUIHolder.Stage.CATEGORIES; } }
@@ -151,7 +167,9 @@ public final class ConfigGUIListener implements Listener {
                     if (result.success() && h.stage == ConfigGUIHolder.Stage.LIST && h.changedIndex >= 0)
                         h.choicePage = h.changedIndex / 28;
                 }
+                showFeedback(h, result, affected);
             }
+            case RESULT -> { return; }
         }
         ConfigGUI.render(plugin, h);
     }
@@ -167,6 +185,15 @@ public final class ConfigGUIListener implements Listener {
         else plugin.lang().send(h.staff, "config-editor.friendly-changed", "name", plugin.lang().text(h.staff, "config-editor.settings." + h.setting.path()).replaceAll("<[^>]+>", ""), "value", value instanceof Boolean bool
                 ? plugin.lang().text(h.staff, bool ? "config-editor.enabled-value" : "config-editor.disabled-value") : String.valueOf(value));
         h.expected = plugin.getConfig().get(h.setting.path()); h.stage = destination;
+        showFeedback(h, result, h.setting);
+    }
+
+    private static void showFeedback(ConfigGUIHolder h, ConfigurationManager.Result result, ConfigSetting setting) {
+        var feedback = ConfigGUIFeedback.forResult(result, setting);
+        if (feedback == null) return;
+        h.feedback = feedback;
+        h.feedbackReturn = h.stage;
+        h.stage = ConfigGUIHolder.Stage.RESULT;
     }
 
     private void removeEntry(ConfigGUIHolder h) {
@@ -210,6 +237,12 @@ public final class ConfigGUIListener implements Listener {
     private void reopen(ConfigGUIHolder h) { ConfigGUI.render(plugin, h); h.staff.openInventory(h.inventory); }
     private void back(ConfigGUIHolder h) {
         h.inputToken++;
+        if (h.stage == ConfigGUIHolder.Stage.RESULT) {
+            h.stage = h.feedbackReturn;
+            h.feedback = null;
+            h.feedbackReturn = null;
+            ConfigGUI.render(plugin, h); return;
+        }
         if (h.stage == ConfigGUIHolder.Stage.CATEGORIES) {
             plugin.getServer().getScheduler().runTask(plugin, () -> {
                 if (StaffAuthorization.canView(h.staff, "fstaffmode.config") && h.staff.getOpenInventory().getTopInventory() == h.inventory) PanelGUI.openMain(plugin, h.staff);
@@ -224,7 +257,7 @@ public final class ConfigGUIListener implements Listener {
                 h.category = null; yield ConfigGUIHolder.Stage.CATEGORIES;
             }
             case CATEGORY -> {
-                h.search = ""; h.topic = null; h.page = 0; h.advanced = false; h.modifiedOnly = false;
+                h.search = ""; h.topic = null; h.page = 0; h.advanced = false; h.modifiedOnly = false; h.applyFilter = "";
                 if (h.category == null || ConfigTopic.topics(h.category, h.branch).isEmpty()) { h.category = null; yield ConfigGUIHolder.Stage.CATEGORIES; }
                 yield ConfigGUIHolder.Stage.GROUPS;
             }

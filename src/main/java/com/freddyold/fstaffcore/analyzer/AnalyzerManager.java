@@ -127,9 +127,9 @@ public class AnalyzerManager {
         plugin.lang().send(staff, "analyzer.running", "player", target.getName());
         AnalyzerResult result = analyze(target);
 
-        staff.sendMessage(plugin.lang().component(staff, "analyzer.result-header", "player", result.getTargetName()));
+        staff.sendMessage(plugin.lang().chatComponent(staff, "analyzer.result-header", "player", result.getTargetName()));
         result.getChecks().forEach((check, value) ->
-                staff.sendMessage(plugin.lang().component(staff, "analyzer.result-line", "check", check, "value", value)));
+                staff.sendMessage(plugin.lang().chatComponent(staff, "analyzer.result-line", "check", check, "value", value)));
 
         plugin.storage().logAction(staff.getUniqueId().toString(), target.getUniqueId().toString(), "ANALYZE", null);
         return true;
@@ -226,13 +226,13 @@ public class AnalyzerManager {
         AnalyzerResult result1 = analyze(target1);
         AnalyzerResult result2 = analyze(target2);
 
-        staff.sendMessage(plugin.lang().component(staff, "analyzer.result-header", "player", result1.getTargetName()));
+        staff.sendMessage(plugin.lang().chatComponent(staff, "analyzer.result-header", "player", result1.getTargetName()));
         result1.getChecks().forEach((check, value) ->
-                staff.sendMessage(plugin.lang().component(staff, "analyzer.result-line", "check", check, "value", value)));
+                staff.sendMessage(plugin.lang().chatComponent(staff, "analyzer.result-line", "check", check, "value", value)));
 
-        staff.sendMessage(plugin.lang().component(staff, "analyzer.result-header", "player", result2.getTargetName()));
+        staff.sendMessage(plugin.lang().chatComponent(staff, "analyzer.result-header", "player", result2.getTargetName()));
         result2.getChecks().forEach((check, value) ->
-                staff.sendMessage(plugin.lang().component(staff, "analyzer.result-line", "check", check, "value", value)));
+                staff.sendMessage(plugin.lang().chatComponent(staff, "analyzer.result-line", "check", check, "value", value)));
 
         plugin.storage().logAction(staff.getUniqueId().toString(), target1.getUniqueId().toString(), "COMPARE", target2.getName());
     }

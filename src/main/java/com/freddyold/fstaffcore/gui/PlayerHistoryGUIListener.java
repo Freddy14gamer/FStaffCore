@@ -60,8 +60,17 @@ public final class PlayerHistoryGUIListener implements Listener {
             else h.page = destination;
         } else if (slot == HistoryNavigation.REFRESH) {
             UnifiedHistoryGUI.snapshot(plugin, h);
+        } else if (slot == UnifiedHistoryGUI.PERIOD) {
+            h.period = h.period.next();
+            h.newFilter();
+        } else if (slot == UnifiedHistoryGUI.ACTIVE) {
+            h.activeOnly = !h.activeOnly;
+            h.newFilter();
+        } else if (slot == UnifiedHistoryGUI.SORT) {
+            h.oldestFirst = !h.oldestFirst;
+            h.newFilter();
         } else if (slot == 8 && right && h.filtered()) {
-            h.chooseCategory(null);
+            h.resetFilters();
             h.stage = UnifiedHistoryHolder.Stage.LIST;
         } else if (filter) {
             if (slot == 45 || slot == 8 || slot == 15) h.stage = UnifiedHistoryHolder.Stage.LIST;
@@ -74,7 +83,22 @@ public final class PlayerHistoryGUIListener implements Listener {
             } else return;
         } else {
             int tab = HistoryNavigation.TABS.indexOf(slot);
-            if (slot == 8) h.stage = UnifiedHistoryHolder.Stage.FILTER;
+            if (slot == 8 || slot == UnifiedHistoryGUI.SUMMARY) h.stage = UnifiedHistoryHolder.Stage.FILTER;
+            else if (slot == UnifiedHistoryGUI.REPORTS) {
+                nextTick(() -> {
+                    if (!UnifiedHistoryGUI.visible(h) || !StaffAuthorization.canView(h.viewer, "fstaffmode.logs")
+                            || !StaffAuthorization.canView(h.viewer,"fstaffmode.use")) return;
+                    String name = h.target.getName();
+                    ReportGUI.openForTarget(plugin, h.viewer, h.target.getUniqueId(),
+                            name == null ? h.target.getUniqueId().toString().substring(0,8) : name, () -> {
+                                if (!StaffAuthorization.canView(h.viewer, "fstaffmode.logs")) return;
+                                h.viewer.openInventory(h.inventory);
+                                UnifiedHistoryGUI.resume(plugin, h);
+                                reload(h);
+                            });
+                });
+                return;
+            } else if (slot == UnifiedHistoryGUI.JUMP && !h.readOnly) { jump(h); return; }
             else if (tab >= 0) h.chooseCategory(tab == 0 ? null : HistoryEntry.Kind.values()[tab - 1]);
             else if (slot == 45) {
                 nextTick(() -> {
@@ -90,6 +114,49 @@ public final class PlayerHistoryGUIListener implements Listener {
             }
         }
         reload(h);
+    }
+
+    private void jump(UnifiedHistoryHolder h) {
+        h.busy = true;
+        int revision = ++h.revision;
+        nextTick(() -> {
+            h.busy = false;
+            if (!UnifiedHistoryGUI.visible(h) || !StaffAuthorization.canView(h.viewer, "fstaffmode.logs")) return;
+            h.viewer.closeInventory();
+            if (!GuiChatReturn.isPersonalInventory(h.viewer.getOpenInventory().getType())) return;
+            plugin.lang().send(h.viewer, "history-review.jump-prompt");
+            // This is read-only, including for trainees who already may view this history.
+            plugin.chatInput().request(h.viewer, input -> {
+                if (h.revision != revision || !StaffAuthorization.canView(h.viewer, "fstaffmode.logs")
+                        || !GuiChatReturn.isPersonalInventory(h.viewer.getOpenInventory().getType())) return;
+                var key = UnifiedHistoryHolder.EntryKey.parse(input);
+                h.viewer.openInventory(h.inventory);
+                if (!UnifiedHistoryGUI.visible(h)) return;
+                UnifiedHistoryGUI.resume(plugin, h);
+                if (key == null) {
+                    String value = input.strip();
+                    if (!value.equalsIgnoreCase("cancel") && !value.equalsIgnoreCase("cancelar"))
+                        plugin.lang().send(h.viewer, "history-review.jump-invalid");
+                    reload(h);
+                    return;
+                }
+                h.busy = true;
+                plugin.storage().lookupHistoryEntry(h.target.getUniqueId().toString(), key.kind(), key.id(), result -> {
+                    h.busy = false;
+                    if (h.revision != revision || !UnifiedHistoryGUI.visible(h)) return;
+                    if (!StaffAuthorization.canView(h.viewer, "fstaffmode.logs")) {
+                        h.viewer.closeInventory(); return;
+                    }
+                    if (result == null || result.isEmpty()) {
+                        plugin.lang().send(h.viewer, result == null ? "history-review.load-error" : "history-review.jump-missing");
+                        reload(h);
+                        return;
+                    }
+                    h.select(result.get(), -1);
+                    UnifiedHistoryGUI.details(plugin, h);
+                });
+            });
+        });
     }
 
     private void show(UnifiedHistoryHolder h, int index) {

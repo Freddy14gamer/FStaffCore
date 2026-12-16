@@ -35,6 +35,25 @@ public class LangDefaultsTest {
         assertEquals("custom-disabled",roundTrip.getString("rank-editor.off"));
     }
 
+    @Test public void reportRefreshAndSqliteProbeMessagesAreLocalized() throws Exception {
+        for (String code : new String[]{"es", "en"}) {
+            try (var stream = getClass().getResourceAsStream("/lang/" + code + ".yml")) {
+                assertNotNull(stream);
+                var cfg = YamlConfiguration.loadConfiguration(new InputStreamReader(stream, StandardCharsets.UTF_8));
+                for (String key : new String[]{"suite.refresh", "fs-inbox-features.refresh-hint", "fs-inbox-features.refreshing",
+                        "fs-inbox-features.refresh-stale",
+                        "config-editor.diag-db-probe-error"}) {
+                    String value = cfg.getString(key);
+                    assertNotNull(code + ": " + key, value);
+                    assertFalse(code + ": " + key, value.isBlank());
+                }
+                String probeOk = cfg.getString("config-editor.diag-db-probe-ok");
+                assertNotNull(code + ": config-editor.diag-db-probe-ok", probeOk);
+                assertTrue(code + ": elapsed-time placeholder", probeOk.contains("{ms}"));
+            }
+        }
+    }
+
     @Test public void bundledLanguagesAndConfigurationParseWithRequiredKeys() throws Exception {
         for (String code : new String[]{"es", "en"}) {
             try (var stream = getClass().getResourceAsStream("/lang/" + code + ".yml")) {
@@ -46,7 +65,7 @@ public class LangDefaultsTest {
         }
         try (var stream = getClass().getResourceAsStream("/plugin.yml")) {
             var cfg = YamlConfiguration.loadConfiguration(new InputStreamReader(stream, StandardCharsets.UTF_8));
-            assertEquals("1.2.0", cfg.getString("version")); assertTrue(cfg.contains("permissions.fstaffmode.history.manage"));
+            assertEquals("1.2.1", cfg.getString("version")); assertTrue(cfg.contains("permissions.fstaffmode.history.manage"));
         }
     }
 }

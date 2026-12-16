@@ -2,11 +2,17 @@
 # Format: MiniMessage (https://docs.advntr.dev/minimessage/format.html)
 
 staffmode:
+  snapshot-error: "<red>Your inventory could not be saved. Staff mode was not enabled.</red>"
+  recovery-error: "<red>Staff inventory recovery failed. The backup was kept; contact an administrator.</red>"
+  recovered: "<green>Your previous inventory was restored. Staff mode is off.</green>"
   enter: "<gradient:#55FFFF:#00AA00>You entered Staff Mode.</gradient>"
   leave: "<yellow>You left Staff Mode. Your inventory has been restored.</yellow>"
   resumed: "<gradient:#55FFFF:#00AA00>Still in Staff Mode (resumed after reconnecting).</gradient>"
 
 freeze:
+  review-resumed: "<gold>The review is still open.</gold> <white>You remain frozen until a staff member ends it.</white>"
+  review-paused: "<gold>{player}</gold> disconnected. Their review remains open."
+  review-reconnected: "<white>{player}</white> returned and their review sidebar was restored."
   froze-target:
     - "<aqua>Player frozen. They shouldn't move an inch.</aqua>"
     - "<aqua>{player} is now frozen in place.</aqua>"
@@ -84,6 +90,7 @@ sanctions:
   unmute-applied: "<green>{player} was unmuted.</green>"
 
 staffchat:
+  private-line: "<white><bold>{player}</bold></white><gray>: </gray>{message}"
   alert: "<gradient:#FF5555:#FFAA00><bold>ALERT</bold></gradient> <white>{player}: {message}</white>"
   toggled-on: "<dark_aqua>Staff chat enabled. Your messages now go only to staff.</dark_aqua>"
   toggled-off: "<gray>Staff chat disabled. You're back on normal chat.</gray>"
@@ -463,6 +470,24 @@ config-editor:
     material: "<gray>Changes the button icon, not its action.</gray>"
     name: "<gray>Empty uses each staff member's localized name.</gray>"
     lore: "<gray>Text below the name. Empty uses localized lines.</gray>"
+  ux-browse-detail: "<gray>Opens the details without changing the value.</gray>"
+  ux-apply-filter: "<aqua>Filter by when settings apply</aqua>"
+  ux-apply-all: "<gray>All changed settings.</gray>"
+  ux-apply-filter-hint: "<yellow>Left-click: next filter. Right-click: previous.</yellow>"
+  ux-bundled-default: "<gold>Bundled default</gold>"
+  ux-same-default: "<gray>Matches the bundled default.</gray>"
+  ux-diff-default: "<yellow>Differs from the bundled default.</yellow>"
+  ux-list-total: "<gray>Items: {count}</gray>"
+  ux-hidden-text: "<gray>Free-form text is omitted here.</gray>"
+  ux-unavailable-value: "<gray>No value available.</gray>"
+  ux-copy-path: "<aqua>Copy setting path</aqua>"
+  ux-copy-path-hint: "<gray>Sends a chat link to copy the path, never the setting value.</gray>"
+  ux-copy-path-message: "<aqua>Click to copy:</aqua> <white>{path}</white>"
+  ux-result-title: "<aqua>Configuration result</aqua>"
+  ux-result-next-restart: "<gold>Setting saved. It will apply after the plugin restarts.</gold>"
+  ux-result-general: "<gray>General configuration result.</gray>"
+  ux-rule-count: "<gray>Issues in this category: {count}</gray>"
+  ux-more-rules: "<gray>And {count} more checks.</gray>"
   simple-overview: "<gray>Choose what to change. No YAML editing required.</gray>"
   home-help: "<gray>Sensitive changes will ask for confirmation.</gray>"
   search-results-help: "<gray>Search results · all settings.</gray>"
@@ -470,8 +495,8 @@ config-editor:
   advanced-help: "<gray>Show every option in this category.</gray>"
   small-group-help: "<gray>A few settings, explained step by step.</gray>"
   panel-group-help: "<gray>Choose a button to change its appearance or position.</gray>"
-  friendly-search-hint: "<gray>Search by name: sound, language, particles…</gray>"
-  friendly-search-prompt: "<aqua>What would you like to change? Enter a name or part of its path.</aqua> <gray>cancel to return.</gray>"
+  friendly-search-hint: "<gray>Combine words from the path, name, or category.</gray>"
+  friendly-search-prompt: "<aqua>Enter words from the name, path, or category.</aqua> <gray>cancel to return.</gray>"
   friendly-changed: "<green>✓ {name}</green> <dark_gray>→</dark_gray> <white>{value}</white>"
   friendly-value: "<gray>Current:</gray> <white>{value}</white>"
   list-count: "<gray>{count} entries · open to view and edit them.</gray>"
@@ -494,6 +519,7 @@ config-editor:
     reports: "<gray>Report cooldown and notification sound.</gray>"
     easter_egg: "<gray>Private details, without perks or permissions.</gray>"
   topics:
+    author-advanced: "<white>Advanced author details</white>"
     cosmetics-main: "<aqua>Greetings and profile →</aqua>"
     cosmetics-effects: "<aqua>Private effects →</aqua>"
     cosmetics-style: "<aqua>Appearance and console →</aqua>"
@@ -563,10 +589,12 @@ config-editor:
         enabled: "<gray>Shows a read-only copy without opening the real chest.</gray>"
         chat-notification: "<gray>Confirms in your chat that inspection is silent.</gray>"
     freeze:
+      keep-on-reconnect: "<gray>Returning to the same server restores the review, notice and sidebar.</gray>"
       block-commands-while-frozen: "<gray>Blocks commands except those in the allowed list.</gray>"
       allowed-commands: "<gray>Allowed during a review; without / or arguments.</gray>"
       give-blindness: "<gray>Darkens the frozen player's vision.</gray>"
       disconnect-ban:
+        allow-personal-auto: "<gray>Lets authorised staff opt in to automatic bans without changing the global default.</gray>"
         enabled: "<gray>Enables banning for disconnecting while frozen.</gray>"
         auto: "<gray>ON: console bans. OFF: the freezing staff must confirm.</gray>"
         reason: "<gray>Reason for the permanent disconnect ban.</gray>"
@@ -702,6 +730,12 @@ config-editor:
   diag-version: "<gray>Version:</gray> <white>{version}</white> <dark_gray>|</dark_gray> <gray>Java:</gray> <white>{java}</white>"
   diag-server: "<gray>Server:</gray> <white>{server}</white>"
   diag-storage: "<gray>SQLite database:</gray> <white>{state}</white>"
+  diag-db-probe-ok: "<green>SQLite responded to the test query.</green> <gray>Time: {ms} ms.</gray>"
+  diag-db-probe-error: "<red>SQLite could not complete the test query.</red>"
+  diag-server-uptime: "<gray>Server JVM uptime:</gray> <white>{duration}</white>"
+  diag-plugin-uptime: "<gray>FStaffCore uptime:</gray> <white>{duration}</white>"
+  diag-db-queue: "<gray>SQLite operations waiting:</gray> <white>{count}</white>"
+  diag-compact: "FStaffCore {version} | Java {java} | SQLite {storage} | queue {queued} | query {latency}"
   diag-integration: "<gray>{name}:</gray> <white>{state}</white>"
   diag-ok: "<green>Configuration is valid and storage is available.</green>"
   diag-warning: "<gold>Review:</gold> <gray>{detail}</gray>"
@@ -860,12 +894,14 @@ config-editor:
         enabled: "<white>Silent container inspection</white>"
         chat-notification: "<white>Inspection chat notification</white>"
     freeze:
+      keep-on-reconnect: "<white>Keep review on reconnect</white>"
       block-commands-while-frozen: "<white>Block commands while frozen</white>"
       allowed-commands: "<white>Allowed commands while frozen</white>"
       sound-on-freeze: "<white>Freeze sound</white>"
       sound-on-unfreeze: "<white>Unfreeze sound</white>"
       give-blindness: "<white>Blindness during review</white>"
       disconnect-ban:
+        allow-personal-auto: "<white>Allow personal automatic bans</white>"
         enabled: "<white>Ban on frozen disconnect</white>"
         auto: "<white>Automatic console ban</white>"
         reason: "<white>Disconnect ban reason</white>"
@@ -1042,6 +1078,34 @@ admin-menu:
   modified: "<gold>One entry will be edited</gold>"
 
 history-review:
+  received-reports: "<aqua>Received reports</aqua>"
+  received-reports-hint: "<gray>Open only reports submitted about this player.</gray>"
+  period: "<aqua>History period</aqua>"
+  period-all: "<gray>All time</gray>"
+  period-day: "<gray>Past 24 hours</gray>"
+  period-week: "<gray>Past 7 days</gray>"
+  period-month: "<gray>Past 30 days</gray>"
+  period-hint: "<gray>Click to change the period.</gray>"
+  active-filter: "<aqua>Sanction state</aqua>"
+  active-only: "<green>Only bans and mutes still active in the record</green>"
+  active-all: "<gray>All states</gray>"
+  active-hint: "<gray>Excludes expired and revoked sanctions.</gray>"
+  sort-order: "<aqua>Chronological order</aqua>"
+  sort-oldest: "<gray>Oldest first · Click to reverse.</gray>"
+  sort-newest: "<gray>Newest first · Click to reverse.</gray>"
+  period-summary: "<aqua>Period summary</aqua>"
+  summary-open: "<gray>Click to see the total for each category.</gray>"
+  count-bans: "<gray>Bans: <white>{count}</white></gray>"
+  count-mutes: "<gray>Mutes: <white>{count}</white></gray>"
+  count-kicks: "<gray>Kicks: <white>{count}</white></gray>"
+  count-notes: "<gray>Notes: <white>{count}</white></gray>"
+  summary-scope: "<gray>Counts every category and state in the selected period.</gray>"
+  jump-id: "<aqua>Find a history record by ID</aqua>"
+  jump-hint: "<gray>This player only. List filters do not apply.</gray>"
+  jump-prompt: "<yellow>Enter an ID such as BAN-12, MUTE-8, KICK-3, or NOTE-5. Type cancel to go back.</yellow>"
+  jump-invalid: "<red>Invalid ID. Use BAN-, MUTE-, KICK-, or NOTE- followed by the number.</red>"
+  jump-missing: "<gray>No matching record in this player's history.</gray>"
+  jump-result: "<aqua>Exact ID match</aqua>"
   quick-filter: "<yellow>Click <dark_gray>» <white>Show this category without a reason filter."
   clear: "<yellow>Right-click <dark_gray>» <white>Clear all filters."
   no-filter: "<gray>No active filters."
@@ -1154,6 +1218,8 @@ player-picker:
   invalid: "<yellow>Use 1–32 characters. Your search was kept."
 
 suite:
+  inbox-target: "<aqua><bold>Reports about {player}</bold></aqua>"
+  back-history: "<yellow>← Back to history</yellow>"
   kick-message: "<red>You were kicked.</red> <white>{reason}</white>"
   ban-message: "<red>Access suspended.</red> <white>{reason}</white>"
   usage: "<yellow>Use /fs reports resolve [id]</yellow>"
@@ -1213,8 +1279,23 @@ suite:
 
 tracking:
   usage: "<yellow>Use /myreports [id]</yellow>"
+  usage-navigation: "<yellow>More options: /myreports page (number), /myreports status (pending|resolved|dismissed) [page], or /myreports summary.</yellow>"
   none: "<gray>No matching reports from you.</gray>"
   mine: "<aqua><bold>Your reports · up to 10 recent cases</bold></aqua>"
+  page-heading: "<aqua><bold>Your reports · {filter} · Page {page}</bold></aqua>"
+  page-previous: "<aqua>← Previous page ({page})</aqua>"
+  page-next: "<aqua>Next page ({page}) →</aqua>"
+  filter-all: "All"
+  state-pending: "Pending"
+  state-resolved: "Resolved"
+  state-dismissed: "Dismissed"
+  personal-summary: "<aqua><bold>Your reports</bold></aqua> · <gold>Pending {pending}</gold> · <green>Resolved {resolved}</green> · <gray>Dismissed {dismissed}</gray>"
+  detail-heading: "<aqua><bold>Receipt #{id}</bold></aqua>"
+  detail-received: "<gray>Received {date} UTC · {age} ago</gray>"
+  detail-date-unknown: "<gray>Submission date unavailable.</gray>"
+  detail-pending: "<gray>This report is waiting for staff review.</gray>"
+  detail-resolved: "<gray>Staff reviewed and closed this report.</gray>"
+  detail-dismissed: "<gray>Staff reviewed and dismissed this report.</gray>"
   pending: "<white>#{id} · {player}</white> <gold>· Pending</gold>"
   resolved: "<white>#{id} · {player}</white> <green>· Resolved</green>"
   dismissed: "<white>#{id} · {player}</white> <gray>· Dismissed</gray>"
@@ -1230,3 +1311,146 @@ tracking:
   reminder: "<gold>Pending reports · {count} · Click to review</gold>"
   closed: "<green>Your report #{id} was resolved.</green>"
   rejected: "<yellow>Your report #{id} was dismissed.</yellow>"
+
+fs-inbox-features:
+  refresh-hint: "<gray>Keeps your page, order, and filters.</gray>"
+  refreshing: "<aqua>Refreshing reports…</aqua>"
+  refresh-stale: "<yellow>Couldn't refresh. Showing previous results. Click to retry.</yellow>"
+  reset: "<aqua>Reset view</aqua>"
+  reset-hint: "<gray>Returns to pending reports, first page, with no filters.</gray>"
+  jump: "<aqua>Go to a page</aqua>"
+  jump-hint: "<gray>Enter a page between 1 and {max}.</gray>"
+  jump-prompt: "<yellow>Enter a page between 1 and {max}, or type cancel.</yellow>"
+  jump-invalid: "<yellow>Invalid page. Enter a number between 1 and {max}.</yellow>"
+  recency-any: "<aqua>Date: any time</aqua>"
+  recency-day: "<aqua>Date: last 24 hours</aqua>"
+  recency-week: "<aqua>Date: last 7 days</aqua>"
+  recency-hint: "<gray>Click to change the period without changing the sort order.</gray>"
+  saved-view: "<aqua>Bookmarked reports ({count})</aqua>"
+  saved-view-active: "<gold>Bookmarks only ({count})</gold>"
+  saved-view-hint: "<gray>Toggle your personal bookmark filter for this session.</gray>"
+  mark: "<aqua>Bookmark for later</aqua>"
+  unmark: "<gold>Remove my bookmark</gold>"
+  mark-hint: "<gray>Only visible to you. Cleared when you disconnect.</gray>"
+  saved-full: "<yellow>You already bookmarked {max} reports. Remove one to add another.</yellow>"
+
+shift:
+  usage: "<aqua>/fshift</aqua> <gray>· Private shift status</gray><newline><gray>/fshift break [5–120|off] · /fshift snooze</gray><newline><gray>/fshift check [mark|unmark] [inbox|followup|handoff] · /fshift end</gray>"
+  inactive: "<gray>You are not in staff mode. Use /fs to access your shift tools.</gray>"
+  active: "<aqua>Staff mode active</aqua> <gray>· Shift elapsed: {elapsed}</gray>"
+  break-usage: "<yellow>Use /fshift break <gray>5–120</gray> or <gray>off</gray>.</yellow>"
+  break-off: "<gray>Break reminder disabled.</gray>"
+  break-in: "<gray>Private break reminder in {minutes} min.</gray>"
+  break-due: "<gold>Time for a break.</gold> <gray>Use /fshift snooze to delay the reminder by 5 min.</gray>"
+  break-due-state: "<gold>Break due.</gold> <gray>Use /fshift snooze or /fshift break off.</gray>"
+  snooze-unavailable: "<gray>You can snooze after the reminder arrives.</gray>"
+  snoozed: "<gray>Reminder delayed by 5 min.</gray>"
+  check-usage: "<yellow>Use /fshift check mark|unmark inbox|followup|handoff.</yellow>"
+  check-title: "<aqua>Personal checklist</aqua> <gray>· {done}/{total} complete</gray>"
+  check-done: "<green>✓ {task}</green>"
+  check-open: "<gray>○ {task}</gray>"
+  marked: "<green>Checked:</green> <gray>{task}</gray>"
+  unmarked: "<gray>Unchecked: {task}</gray>"
+  preview: "<aqua>End-of-shift preview</aqua> <gray>· Shift elapsed: {elapsed}</gray>"
+  preview-only: "<gray>Staff mode is still active. The summary was not saved or shared.</gray>"
+  task:
+    inbox: "Review the reports inbox"
+    followup: "Review pending actions"
+    handoff: "Prepare the handoff"
+
+chat-feedback:
+  player-offline: "That player is not online."
+  players-offline: "At least one player is not online."
+  ip-target-offline: "The player must be online to prepare an IP ban."
+  ip-unavailable: "Could not obtain the player’s IP address."
+  rank-lowest: "The player already has the lowest rank, or their rank is not managed here."
+  rank-highest: "The player already has the highest rank, or their rank is not managed here."
+  rank-promoted: "<white>{player}</white> was promoted to <green>{rank}</green>."
+  rank-demoted: "<white>{player}</white> was demoted to <yellow>{rank}</yellow>."
+  languages: "Available languages: <white>{list}</white>."
+  staff-active: "Active staff: <white>{list}</white>"
+  staff-none: "Nobody is in staff mode right now."
+  invalid-duration: "Invalid duration. Try <white>30m</white>, <white>1h</white>, or <white>1d</white>."
+  usage: "Use <white>{command}</white>."
+
+supervision:
+  watch-line: "<white>{player}</white> · {detail}"
+  player-title: "Activity summary: <white>{player}</white>"
+  no-activity: "No activity has been recorded yet."
+  sessions: "Staff sessions: <white>{count}</white>"
+  elapsed: "Time in staff mode: <white>{duration}</white>"
+  actions-label: "Recorded actions"
+  action-row: "{type} · <white>{count}</white>"
+  no-ranking: "There is not enough activity to show a ranking yet."
+  ranking-title: "Staff activity"
+  ranking-row: "<gold>#{index}</gold>  <white>{player}</white> · {count} actions"
+  no-actions: "No actions have been recorded."
+  audit-title: "Audit log"
+  audit-row: "{time} · <white>{staff}</white> · {type} → <white>{player}</white>{detail}"
+  no-snapshot: "No snapshot has been saved for <white>{player}</white>."
+  snapshot-title: "Latest snapshot of <white>{player}</white>"
+  snapshot-location: "Location: <white>{value}</white>"
+  snapshot-inventory: "Inventory: <white>{value}</white>"
+  snapshot-empty: "The inventory was empty."
+  no-notes: "There are no notes about <white>{player}</white> yet."
+  notes-title: "Notes about <white>{player}</white>"
+  note-row: "<white>{staff}</white>: {detail}"
+  daily-title: "Today’s staff summary"
+  daily-sanctions: "Sanctions today: <white>{count}</white>"
+
+freeze-sidebar:
+  title: "<gradient:#FFD279:#FF8D9B><bold>REVIEW IN PROGRESS</bold></gradient>"
+  lines:
+    - "<gray>Status:</gray> <gold>Under review</gold>"
+    - "<gray>Time:</gray> <aqua>{time}</aqua>"
+    - " "
+    - "<white>Use chat to speak</white>"
+    - "<white>with the staff team.</white>"
+    - "<gray>Stay connected.</gray>"
+
+sanction-screen:
+  reason-unspecified: "No public reason was provided."
+  kick: |-
+    <gradient:#FFD279:#FF9EAA><bold>DISCONNECTED</bold></gradient>
+    <gray>Your current server session ended.</gray>
+
+    <gold>Public reason</gold>
+    <white>{reason}</white>
+
+    <gray>Contact the server team if you need clarification.</gray>
+  ban-temporary: |-
+    <gradient:#FF8D9B:#FFD0D8><bold>ACCESS SUSPENDED</bold></gradient>
+    <gray>This ban is temporary.</gray>
+
+    <gold>Public reason</gold>
+    <white>{reason}</white>
+    <gold>Time remaining:</gold> <white>{remaining}</white>
+    <gold>Access resumes:</gold> <white>{expiry}</white>
+
+    <gray>Contact the server team if you need clarification.</gray>
+  ban-permanent: |-
+    <gradient:#FF8D9B:#FFD0D8><bold>ACCESS BLOCKED</bold></gradient>
+    <gray>This ban is permanent and does not expire.</gray>
+
+    <gold>Public reason</gold>
+    <white>{reason}</white>
+
+    <gray>Contact the server team if you need clarification.</gray>
+
+staff-prefs:
+  help: "<gray>Personal preferences · /fs prefs</gray>"
+  title: "<aqua><bold>Your moderation preferences</bold></aqua>"
+  current-language: "<gray>Language:</gray> <white>{language}</white>"
+  current-disconnect: "<gray>When a frozen player disconnects:</gray> <white>{mode}</white>"
+  usage: "<gray>/fs prefs lang (es|en) · /fs prefs disconnect (inherit|review|manual|auto)</gray>"
+  language-usage: "<yellow>Use /fs lang followed by the language code.</yellow>"
+  language-invalid: "<yellow>That language is not available. Your preference did not change.</yellow>"
+  disconnect-usage: "<yellow>Choose inherit, review, manual, or auto.</yellow>"
+  disconnect-saved: "<green>Disconnect preference saved:</green> <white>{mode}</white>"
+  save-error: "<red>Could not save the preference. Nothing changed.</red>"
+  policy-disabled: "<yellow>The server has disabled disconnect sanctions for players under review.</yellow>"
+  auto-denied: "<yellow>Automatic mode is not available under the current policy and permissions.</yellow>"
+  mode-inherit: "Inherit server setting"
+  mode-review: "Review"
+  mode-manual: "Manual confirmation"
+  mode-auto: "Automatic"

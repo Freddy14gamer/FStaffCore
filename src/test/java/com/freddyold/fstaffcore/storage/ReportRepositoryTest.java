@@ -69,4 +69,37 @@ public class ReportRepositoryTest {
         assertEquals(0,page(db,PENDING,false,"%",0).total());
         assertEquals(0,page(db,PENDING,false,"' OR 1=1",0).total());
     }
+
+    @Test public void flatPendingReportsKeepValuesAndNewestFirstLimit() throws Exception {
+        int old = submit(db, "A", "Reporter", "B", "Target", "Old", 1000);
+        int pending = submit(db, "C", "Second", "D", "Another", "New", 2000);
+        int resolved = submit(db, "E", "Third", "F", "Other", "Resolved", 3000);
+        int dismissed = submit(db, "G", "Fourth", "H", "Last", "Dismissed", 4000);
+        assertTrue(decide(db, resolved, "Staff", RESOLVED));
+        assertTrue(decide(db, dismissed, "Staff", DISMISSED));
+
+        assertEquals(new StorageManager.ReportRow(pending, "Second", "Another", "New", 2000),
+                pending(db, 1).get(0));
+        assertEquals(java.util.List.of(pending, old), pending(db, 99).stream()
+                .map(StorageManager.ReportRow::id).toList());
+        assertTrue(pending(db, 0).isEmpty());
+    }
+
+    @Test public void flatPendingReportsDoNotApplyTheGuiPageSize() throws Exception {
+        for (int i = 0; i < SIZE + 2; i++) add("user" + i, "target");
+        assertEquals(SIZE + 1, pending(db, SIZE + 1).size());
+    }
+    @Test public void targetScopeExcludesNamesakesAndReportsThatTheTargetSubmitted() throws Exception {
+        int wanted = submit(db, "a", "Reporter", "exact", "SameName", "First", 1_000);
+        int closed = submit(db, "b", "Another", "exact", "OldName", "Second", 2_000);
+        int unrelated = submit(db, "c", "Third", "other", "SameName", "Third", 3_000);
+        int filedBy = submit(db, "exact", "SameName", "outside", "SomeoneElse", "Fourth", 4_000);
+        assertTrue(decide(db, closed, "Staff", RESOLVED));
+        assertEquals(java.util.List.of(wanted), page(db, PENDING, true, "", 0, 0, null, "exact")
+                .tickets().stream().map(Ticket::id).toList());
+        assertEquals(java.util.List.of(closed), page(db, RESOLVED, true, "", 0, 0, null, "exact")
+                .tickets().stream().map(Ticket::id).toList());
+        assertEquals(0, page(db, PENDING, true, String.valueOf(unrelated), 0, 0, null, "exact").total());
+        assertEquals(0, page(db, PENDING, true, String.valueOf(filedBy), 0, 0, null, "exact").total());
+    }
 }

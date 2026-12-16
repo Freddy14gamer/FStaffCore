@@ -1,7 +1,6 @@
 package com.freddyold.fstaffcore.communication;
 
 import com.freddyold.fstaffcore.FStaffCore;
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.entity.Player;
 
 import java.util.Set;
@@ -20,7 +19,6 @@ public class StaffChatManager {
 
     private final FStaffCore plugin;
     private final Set<UUID> toggled = ConcurrentHashMap.newKeySet();
-    private final MiniMessage mm = MiniMessage.miniMessage();
 
     public StaffChatManager(FStaffCore plugin) {
         this.plugin = plugin;
@@ -43,10 +41,9 @@ public class StaffChatManager {
     }
 
     public void broadcast(Player sender, String message) {
-        var component = mm.deserialize("<dark_aqua>[Staff] <white>" + sender.getName() + "<gray>: </gray>" + message);
         for (Player staff : plugin.getServer().getOnlinePlayers()) {
             if (staff.hasPermission("fstaffmode.chat")) {
-                staff.sendMessage(component);
+                plugin.lang().send(staff, "staffchat.private-line", "player", sender.getName(), "message", message);
             }
         }
     }

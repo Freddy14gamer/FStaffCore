@@ -43,7 +43,7 @@ public final class ConfigGUI {
         if (h.stage == ConfigGUIHolder.Stage.CATEGORIES) {
             var changed = new java.util.EnumMap<ConfigCategory, Integer>(ConfigCategory.class);
             for (var setting : plugin.configuration().schema().settings()) {
-                if (customized(setting, plugin.getConfig().get(setting.path())))
+                if (visibleOnOrdinaryLists(setting.path(), false, "") && customized(setting, plugin.getConfig().get(setting.path())))
                     changed.merge(ConfigCategory.forPath(setting.path()), 1, Integer::sum);
             }
             modifiedButton(plugin, h, next, changed.values().stream().mapToInt(Integer::intValue).sum());
@@ -57,6 +57,8 @@ public final class ConfigGUI {
                         AdminMenu.text(plugin, h.staff, "changed-count", "count", String.valueOf(changed.getOrDefault(category, 0))),
                         text(plugin, h, "open-category")));
             }
+        } else if (h.stage == ConfigGUIHolder.Stage.RESULT && h.feedback != null) {
+            renderFeedback(plugin, h, next);
         } else if (h.stage == ConfigGUIHolder.Stage.GROUPS) {
             var topics = ConfigTopic.topics(h.category, h.branch);
             for (int i = 0; i < topics.size(); i++) {
@@ -71,7 +73,8 @@ public final class ConfigGUI {
             var matches = entries(plugin, h);
             var modified = matches.stream().filter(s -> customized(s, plugin.getConfig().get(s.path()))).toList();
             modifiedButton(plugin, h, next, modified.size());
-            var entries = h.modifiedOnly ? modified : matches;
+            var entries = h.modifiedOnly ? modified.stream()
+                    .filter(setting -> h.applyFilter.isEmpty() || setting.applyMode().equals(h.applyFilter)).toList() : matches;
             var page = GuiPage.of(entries.size(), h.page);
             h.pages = page.pages(); h.page = page.page();
             int start = page.start();
@@ -87,7 +90,12 @@ public final class ConfigGUI {
             next.setItem(49, ItemBuilder.of(Material.PAPER, text(plugin, h, "page", "page", String.valueOf(h.page + 1), "pages", String.valueOf(h.pages)),
                     AdminMenu.text(plugin, h.staff, "results", "count", String.valueOf(entries.size())),
                     text(plugin, h, "search-value", "query", h.search.isEmpty() ? "-" : AdminMenu.compact(h.search, 42))));
-            if (!h.advanced && h.search.isEmpty()) next.setItem(8, button(plugin, h, Material.REDSTONE_TORCH, "advanced", text(plugin, h, "advanced-help")));
+            if (h.category == null && h.modifiedOnly) {
+                next.setItem(8, button(plugin, h, Material.CLOCK, "ux-apply-filter", text(plugin, h,
+                        h.applyFilter.isEmpty() ? "ux-apply-all" : "apply-" + h.applyFilter), text(plugin, h, "ux-apply-filter-hint")));
+            } else if (!h.advanced && h.search.isEmpty()) {
+                next.setItem(8, button(plugin, h, Material.REDSTONE_TORCH, "advanced", text(plugin, h, "advanced-help")));
+            }
         } else if (h.stage == ConfigGUIHolder.Stage.CHOICES) {
             next.setItem(4, settingItem(plugin, h, h.setting));
             List<?> values = ConfigControl.type(h.setting) == ConfigControl.Type.POSITION ? ConfigControl.positions(h.setting.path())
@@ -151,6 +159,14 @@ public final class ConfigGUI {
             next.setItem(40, button(plugin, h, Material.LIME_CONCRETE, "confirm", AdminMenu.text(plugin, h.staff, "left-confirm")));
         } else if (h.setting != null) {
             next.setItem(22, settingItem(plugin, h, h.setting));
+            if (h.stage == ConfigGUIHolder.Stage.DETAIL) {
+                Object current = plugin.getConfig().get(h.setting.path());
+                Object defaults = h.setting.defaultValue();
+                String relation = text(plugin, h, sameValue(current, defaults) ? "ux-same-default" : "ux-diff-default");
+                next.setItem(11, button(plugin, h, Material.PAPER, "current", safeComparison(plugin, h, current), relation));
+                next.setItem(15, button(plugin, h, Material.MAP, "ux-bundled-default", safeComparison(plugin, h, defaults), relation));
+                next.setItem(51, button(plugin, h, Material.NAME_TAG, "ux-copy-path", text(plugin, h, "ux-copy-path-hint")));
+            }
             if (h.stage == ConfigGUIHolder.Stage.CONFIRM) {
                 next.setItem(20, ItemBuilder.of(Material.PAPER, text(plugin, h, "current"), comparison(plugin, h, false)));
                 next.setItem(24, ItemBuilder.of(Material.MAP, text(plugin, h, "proposed"), comparison(plugin, h, true)));
@@ -276,8 +292,11 @@ public final class ConfigGUI {
         lore.add("");
         lore.add(plugin.lang().text(h.staff, "config-editor.apply-" + s.applyMode()));
         boolean editable = s.editable() && StaffAuthorization.canExecute(h.staff, "fstaffmode.config");
-        lore.add(text(plugin, h, !s.editable() ? "fixed" : !editable ? "read-only" : "control-" + ConfigControl.type(s).name().toLowerCase(java.util.Locale.ROOT)));
-        if (editable && h.stage == ConfigGUIHolder.Stage.CATEGORY) lore.add(text(plugin, h, "reset-detail-hint"));
+        if (h.browseOnly()) lore.add(text(plugin, h, "ux-browse-detail"));
+        else {
+            lore.add(text(plugin, h, !s.editable() ? "fixed" : !editable ? "read-only" : "control-" + ConfigControl.type(s).name().toLowerCase(java.util.Locale.ROOT)));
+            if (editable && h.stage == ConfigGUIHolder.Stage.CATEGORY) lore.add(text(plugin, h, "reset-detail-hint"));
+        }
         if (h.advanced || h.stage == ConfigGUIHolder.Stage.DETAIL) {
             lore.add(text(plugin, h, "path", "path", s.path()));
             if (value instanceof Number && !s.path().endsWith(".slot")) {
@@ -286,13 +305,7 @@ public final class ConfigGUI {
                 lore.add(text(plugin, h, "accepted-range", "min", number(range[0]), "max", number(range[1])));
             }
         }
-        String key = "config-editor.settings." + s.path();
-        if (s.path().startsWith("easter-egg.freddyold-")) {
-            String cosmetic = "config-editor.cosmetic-labels." + s.path().substring("easter-egg.freddyold-".length());
-            if (!plugin.lang().text(h.staff, cosmetic).equals(cosmetic)) key = cosmetic;
-        }
-        String label = plugin.lang().text(h.staff, key);
-        if (label.equals(key)) label = "<white>" + ItemBuilder.escape(s.path()) + "</white>";
+        String label = settingLabel(plugin, h, s);
         ItemStack item = ItemBuilder.of(material, label, lore.toArray(String[]::new));
         return Boolean.TRUE.equals(value) && plugin.getConfig().getBoolean("gui.theme.glow-active", true) ? ItemBuilder.glow(item) : item;
     }
@@ -308,20 +321,84 @@ public final class ConfigGUI {
     static int simpleSlot(int index) { return new int[]{20, 22, 24, 29, 31, 33, 38, 40, 42}[index]; }
     static int categorySlot(int index) { return new int[]{10, 12, 14, 16, 19, 21, 23, 25, 28, 30, 32, 34, 40}[index]; }
     static void enterCategory(ConfigGUIHolder h, ConfigCategory category) {
-        h.category = category; h.topic = null; h.branch = ""; h.advanced = false; h.modifiedOnly = false; h.search = ""; h.page = 0;
+        h.category = category; h.topic = null; h.branch = ""; h.advanced = false; h.modifiedOnly = false; h.applyFilter = ""; h.search = ""; h.page = 0;
         h.stage = ConfigTopic.topics(category, "").isEmpty() ? ConfigGUIHolder.Stage.CATEGORY : ConfigGUIHolder.Stage.GROUPS;
     }
     static List<ConfigSetting> entries(FStaffCore plugin, ConfigGUIHolder h) {
-        String query = AdminMenu.normalized(h.search);
         return plugin.configuration().schema().settings().stream()
                 .filter(s -> h.category == null || ConfigCategory.forPath(s.path()) == h.category)
                 .filter(s -> h.advanced || s.editable())
+                .filter(s -> visibleOnOrdinaryLists(s.path(), h.advanced, h.search))
                 .filter(s -> h.advanced || h.topic == null || h.topic.accepts(s))
-                .filter(s -> query.isEmpty() || AdminMenu.normalized(s.path()).contains(query)
-                        || AdminMenu.normalized(plugin.lang().text(h.staff, "config-editor.settings." + s.path())).contains(query)
-                        || AdminMenu.normalized(plugin.lang().text(h.staff, "config-editor.descriptions." + s.path())).contains(query))
+                .filter(s -> h.search.isBlank() || matches(h.search, s.path(), settingLabel(plugin, h, s),
+                        settingDescription(plugin, h, s),
+                        text(plugin, h, "categories." + ConfigCategory.forPath(s.path()).key())))
                 .toList();
     }
+
+    static boolean visibleOnOrdinaryLists(String path, boolean advanced, String query) {
+        if (!path.startsWith("easter-egg.freddyold-") || advanced) return true;
+        return path.equalsIgnoreCase(query.strip());
+    }
+
+    private static String settingDescription(FStaffCore plugin, ConfigGUIHolder h, ConfigSetting setting) {
+        String key = "descriptions." + setting.path();
+        String description = text(plugin, h, key);
+        return description.equals("config-editor." + key) ? "" : description;
+    }
+
+    static boolean matches(String query, String... fields) {
+        String terms = AdminMenu.normalized(query);
+        if (terms.isEmpty()) return true;
+        String indexed = AdminMenu.normalized(String.join(" ", fields));
+        return java.util.Arrays.stream(terms.split(" ")).allMatch(indexed::contains);
+    }
+
+    static String nextApplyFilter(String mode, boolean backwards) {
+        List<String> modes = List.of("", "live", "kit", "restart");
+        return modes.get(Math.floorMod(modes.indexOf(mode) + (backwards ? -1 : 1), modes.size()));
+    }
+
+    private static String settingLabel(FStaffCore plugin, ConfigGUIHolder h, ConfigSetting setting) {
+        String key = "config-editor.settings." + setting.path();
+        if (setting.path().startsWith("easter-egg.freddyold-")) {
+            String cosmetic = "config-editor.cosmetic-labels." + setting.path().substring("easter-egg.freddyold-".length());
+            if (!plugin.lang().text(h.staff, cosmetic).equals(cosmetic)) key = cosmetic;
+        }
+        String localized = plugin.lang().text(h.staff, key);
+        return localized.equals(key) ? "<white>" + ItemBuilder.escape(setting.path()) + "</white>" : localized;
+    }
+
+    private static String safeComparison(FStaffCore plugin, ConfigGUIHolder h, Object value) {
+        if (value instanceof List<?> list) return text(plugin, h, "ux-list-total", "count", Integer.toString(list.size()));
+        if (value instanceof Boolean bool) return text(plugin, h, bool ? "enabled-value" : "disabled-value");
+        if (value instanceof Number) return friendlyValue(plugin, h, h.setting, value);
+        if (value == null) return text(plugin, h, "ux-unavailable-value");
+        if (ConfigControl.type(h.setting) == ConfigControl.Type.CHOICE) return friendlyValue(plugin, h, h.setting, value);
+        return text(plugin, h, "ux-hidden-text");
+    }
+
+    private static void renderFeedback(FStaffCore plugin, ConfigGUIHolder h, Inventory next) {
+        ConfigGUIFeedback feedback = h.feedback;
+        next.setItem(4, button(plugin, h, Material.WRITTEN_BOOK, "ux-result-title", text(plugin, h, feedback.message())));
+        if (feedback.ruleGroups().isEmpty()) {
+            ConfigCategory affected = feedback.affectedCategory();
+            if (affected == null) next.setItem(22, button(plugin, h, Material.PAPER, "ux-result-general"));
+            else next.setItem(22, ItemBuilder.of(affected.icon, text(plugin, h, "categories." + affected.key())));
+            return;
+        }
+        int index = 0;
+        for (var entry : feedback.ruleGroups().entrySet()) {
+            ConfigCategory category = entry.getKey();
+            var lore = new ArrayList<String>();
+            lore.add(text(plugin, h, "ux-rule-count", "count", Integer.toString(entry.getValue().size())));
+            var unique = entry.getValue().stream().distinct().toList();
+            unique.stream().limit(4).map(rule -> ConfigGUIListener.describeRule(plugin, h.staff, rule)).forEach(lore::add);
+            if (unique.size() > 4) lore.add(text(plugin, h, "ux-more-rules", "count", Integer.toString(unique.size() - 4)));
+            next.setItem(categorySlot(index++), ItemBuilder.of(category.icon, text(plugin, h, "categories." + category.key()), lore.toArray(String[]::new)));
+        }
+    }
+
     private static String number(double value) { return value == Math.rint(value) ? String.valueOf((long)value) : String.valueOf(value); }
     private static String stepLabel(ConfigSetting s, int step) { return s.path().endsWith("-ticks") ? number(step / 20.0) + " s" : String.valueOf(step); }
     private static String friendlyValue(FStaffCore p, ConfigGUIHolder h, ConfigSetting s, Object value) {

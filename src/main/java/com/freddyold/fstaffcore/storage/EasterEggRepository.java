@@ -1,6 +1,7 @@
 package com.freddyold.fstaffcore.storage;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
 
@@ -8,19 +9,62 @@ import java.sql.Statement;
 final class EasterEggRepository {
     private EasterEggRepository() { }
 
+    private static final String INSERT_TRIGGER = """
+            INSERT INTO easter_egg_triggers (easter_egg_id, player_uuid, player_ip, triggered_at)
+            VALUES (?, ?, ?, ?)
+            """;
+
+    static boolean hasTriggered(Connection connection, String eggId, String uuid, String ip) throws SQLException {
+        String sql = """
+                SELECT 1 FROM easter_egg_triggers
+                WHERE easter_egg_id = ? AND (player_uuid = ? OR player_ip = ?) LIMIT 1
+                """;
+        try (var check = connection.prepareStatement(sql)) {
+            check.setString(1, eggId);
+            check.setString(2, uuid);
+            check.setString(3, ip);
+            try (var rows = check.executeQuery()) {
+                return rows.next();
+            }
+        }
+    }
+
+    /** Legacy direct write; claim() is the guarded path used to award a prize. */
+    static void record(Connection connection, String eggId, String uuid, String ip, long triggeredAt)
+            throws SQLException {
+        try (var insert = connection.prepareStatement(INSERT_TRIGGER)) {
+            bindTrigger(insert, eggId, uuid, ip, triggeredAt);
+            insert.executeUpdate();
+        }
+    }
+
+    static int count(Connection connection, String eggId) throws SQLException {
+        try (var statement = connection.prepareStatement("SELECT COUNT(*) FROM easter_egg_triggers WHERE easter_egg_id = ?")) {
+            statement.setString(1, eggId);
+            try (var rows = statement.executeQuery()) {
+                return rows.next() ? rows.getInt(1) : 0;
+            }
+        }
+    }
+
+    private static void bindTrigger(PreparedStatement insert, String eggId, String uuid, String ip, long time)
+            throws SQLException {
+        insert.setString(1, eggId);
+        insert.setString(2, uuid);
+        insert.setString(3, ip);
+        insert.setLong(4, time);
+    }
+
     static StorageManager.EasterEggClaim claim(Connection connection, String eggId, String uuid, String ip) throws SQLException {
         synchronized (connection) {
             connection.setAutoCommit(false);
             try {
-                String checkSql = "SELECT 1 FROM easter_egg_triggers WHERE easter_egg_id = ? AND (player_uuid = ? OR player_ip = ?) LIMIT 1";
-                try (var check = connection.prepareStatement(checkSql)) {
-                    check.setString(1, eggId); check.setString(2, uuid); check.setString(3, ip);
-                    try (var rows = check.executeQuery()) { if (rows.next()) { connection.rollback(); return null; } }
+                if (hasTriggered(connection, eggId, uuid, ip)) {
+                    connection.rollback();
+                    return null;
                 }
-                String insertSql = "INSERT INTO easter_egg_triggers (easter_egg_id, player_uuid, player_ip, triggered_at) VALUES (?, ?, ?, ?)";
-                try (var insert = connection.prepareStatement(insertSql, Statement.RETURN_GENERATED_KEYS)) {
-                    insert.setString(1, eggId); insert.setString(2, uuid); insert.setString(3, ip);
-                    insert.setLong(4, System.currentTimeMillis());
+                try (var insert = connection.prepareStatement(INSERT_TRIGGER, Statement.RETURN_GENERATED_KEYS)) {
+                    bindTrigger(insert, eggId, uuid, ip, System.currentTimeMillis());
                     if (insert.executeUpdate() != 1) throw new SQLException("La reserva no creo una fila.");
                     try (var keys = insert.getGeneratedKeys()) {
                         if (!keys.next()) throw new SQLException("Falta la identidad de la reserva.");

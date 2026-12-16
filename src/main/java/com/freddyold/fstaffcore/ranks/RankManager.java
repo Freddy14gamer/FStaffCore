@@ -22,14 +22,17 @@ import java.util.List;
 public class RankManager {
 
     private final RankProvider provider;
+    private final LuckPermsStaffReconciliation luckPermsReconciliation;
 
     public RankManager(FStaffCore plugin) {
         boolean luckPermsPresent = plugin.getServer().getPluginManager().getPlugin("LuckPerms") != null;
         if (luckPermsPresent) {
             this.provider = new LuckPermsRankProvider(plugin);
+            this.luckPermsReconciliation = new LuckPermsStaffReconciliation(plugin);
             plugin.getLogger().fine("LuckPerms detectado: el creador de rangos usará LuckPerms.");
         } else {
             this.provider = new StandaloneRankProvider(plugin);
+            this.luckPermsReconciliation = null;
             plugin.getLogger().fine("LuckPerms no encontrado: el creador de rangos usará su sistema independiente.");
         }
 
@@ -76,6 +79,7 @@ public class RankManager {
     }
 
     public void shutdown() {
+        if (luckPermsReconciliation != null) luckPermsReconciliation.shutdown();
         if (provider instanceof StandaloneRankProvider standalone) {
             standalone.stopExpiryTask();
         }

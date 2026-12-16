@@ -37,8 +37,11 @@ public record ConfigTopic(String key, Material icon, String prefix, boolean bran
                     java.util.stream.Stream.of("teleport-compass", "freeze", "random-tp-head", "vanish-dye", "build-axe", "analyzer", "invsee-chest")
                             .map(key -> topic("kit-" + key, kitIcon(key), "kit.items." + key))).toList();
             case VISUAL -> List.of(topic("investigation", Material.SPYGLASS, "investigation"), topic("esp", Material.ENDER_EYE, "esp"));
-            case EASTER_EGG -> List.of(topic("cosmetics-main", Material.PLAYER_HEAD, "easter-egg"),
-                    topic("cosmetics-effects", Material.NOTE_BLOCK, "easter-egg"), topic("cosmetics-style", Material.PAINTING, "easter-egg"));
+            case EASTER_EGG -> branch.equals("author-advanced")
+                    ? List.of(topic("cosmetics-main", Material.PLAYER_HEAD, "easter-egg"),
+                              topic("cosmetics-effects", Material.NOTE_BLOCK, "easter-egg"),
+                              topic("cosmetics-style", Material.PAINTING, "easter-egg"))
+                    : List.of(new ConfigTopic("author-advanced", Material.WRITABLE_BOOK, "easter-egg", true));
             default -> List.of();
         };
     }

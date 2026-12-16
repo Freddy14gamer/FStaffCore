@@ -2,6 +2,9 @@ package com.freddyold.fstaffcore.lang;
 
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.Test;
+import java.util.List;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import static org.junit.Assert.*;
 
 public class CosmeticTextMigrationTest {
@@ -26,4 +29,27 @@ public class CosmeticTextMigrationTest {
         assertFalse(CosmeticTextMigration.migrate("en", saved, new YamlConfiguration()));
         assertFalse(CosmeticTextMigration.migrate("fr", saved, new YamlConfiguration()));
     }
+    @Test public void migratesPreviousTemporaryBanInBothLanguagesWithoutReplacingCustomText() {
+        String key = "sanction-screen.ban-temporary";
+        for (String code : List.of("es", "en")) {
+            var input = getClass().getResourceAsStream("/lang/" + code + ".yml");
+            assertNotNull(input);
+            var defaults = YamlConfiguration.loadConfiguration(new InputStreamReader(input, StandardCharsets.UTF_8));
+            var saved = new YamlConfiguration();
+            String updated = defaults.getString(key);
+            assertNotNull(updated);
+            String old = updated.replace(code.equals("es") ?
+                    "<gold>Tiempo restante:</gold> <white>{remaining}</white>\n" :
+                    "<gold>Time remaining:</gold> <white>{remaining}</white>\n", "");
+            assertNotEquals(updated, old);
+            saved.set(key, old);
+            assertTrue(CosmeticTextMigration.migrate(code, saved, defaults));
+            assertEquals(updated, saved.getString(key));
+            assertFalse(CosmeticTextMigration.migrate(code, saved, defaults));
+            saved.set(key, old + "\nCustom");
+            assertFalse(CosmeticTextMigration.migrate(code, saved, defaults));
+            assertEquals(old + "\nCustom", saved.getString(key));
+        }
+    }
+
 }

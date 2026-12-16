@@ -1,7 +1,6 @@
 package com.freddyold.fstaffcore.supervision;
 
 import com.freddyold.fstaffcore.FStaffCore;
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.entity.Player;
 
 import java.util.Map;
@@ -20,7 +19,6 @@ public class WatchManager {
 
     private final FStaffCore plugin;
     private final Map<UUID, Set<UUID>> watchersByTarget = new ConcurrentHashMap<>();
-    private final MiniMessage mm = MiniMessage.miniMessage();
 
     public WatchManager(FStaffCore plugin) {
         this.plugin = plugin;
@@ -43,11 +41,10 @@ public class WatchManager {
         }
         Player actor = plugin.getServer().getPlayer(actorUuid);
         String actorName = actor != null ? actor.getName() : "?";
-        var component = mm.deserialize("<dark_gray>[Watch] <gray>" + actorName + " " + description + "</gray>");
         for (UUID watcherId : watchers) {
             Player watcher = plugin.getServer().getPlayer(watcherId);
             if (watcher != null) {
-                watcher.sendMessage(component);
+                plugin.lang().send(watcher, "supervision.watch-line", "player", actorName, "detail", description);
             }
         }
     }

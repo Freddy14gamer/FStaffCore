@@ -28,9 +28,11 @@ public class PlayerConnectionListener implements Listener {
     public void onJoin(PlayerJoinEvent event) {
         plugin.vanish().applyVisibilityFor(event.getPlayer());
         plugin.ranks().onPlayerJoin(event.getPlayer());
+        plugin.staffPreferences().onJoin(event.getPlayer());
         plugin.staffIndicator().initializePlayer(event.getPlayer());
         plugin.staffIndicator().refreshEveryone();
         plugin.staffMode().resumeIfNeeded(event.getPlayer());
+        plugin.freeze().resumeOnJoin(event.getPlayer());
     }
 
     @EventHandler
@@ -41,6 +43,7 @@ public class PlayerConnectionListener implements Listener {
         plugin.staffMode().handleDisconnect(event.getPlayer());
         plugin.vanish().clearOnQuit(event.getPlayer());
         plugin.investigation().clearOnQuit(event.getPlayer());
+        plugin.staffPreferences().onQuit(event.getPlayer());
         plugin.ranks().onPlayerQuit(event.getPlayer());
         plugin.esp().clearOnQuit(event.getPlayer());
         plugin.staffChat().clearOnQuit(event.getPlayer());
@@ -50,7 +53,6 @@ public class PlayerConnectionListener implements Listener {
         plugin.freezeScoreboard().clearOnQuit(event.getPlayer());
         plugin.reports().clearOnQuit(event.getPlayer());
         plugin.buildMode().clearOnQuit(event.getPlayer());
-        plugin.freeze().clearOnQuit(event.getPlayer());
     }
 
     @EventHandler

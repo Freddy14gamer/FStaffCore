@@ -183,4 +183,35 @@ public class MenuIntegrationTest {
         assertEquals(initial,inv.getItem(0).getType());
         player.closeInventory();
     }
+    @Test public void historyOpensOnlyTheSelectedPlayersReportsAndCanReturn() throws Exception {
+        var server=MockBukkit.mock(new MenuServer());
+        var plugin=MockBukkit.loadWith(OfflinePlugin.class,getClass().getResourceAsStream("/plugin.yml"));
+        var staff=server.addPlayer("Staff");
+        var access=staff.addAttachment(plugin);
+        access.setPermission("fstaffmode.use",true);
+        access.setPermission("fstaffmode.logs",true);
+        var target=server.addPlayer("TargetOne");
+        var other=server.addPlayer("TargetTwo");
+        var reporter=server.addPlayer("Reporter");
+        var count=new java.util.concurrent.atomic.AtomicInteger();
+        plugin.storage().logReport(reporter.getUniqueId().toString(), reporter.getName(), target.getUniqueId().toString(), target.getName(), "One", id->count.incrementAndGet());
+        plugin.storage().logReport(reporter.getUniqueId().toString(), reporter.getName(), other.getUniqueId().toString(), other.getName(), "Two", id->count.incrementAndGet());
+        awaitResult(()->count.get()==2);
+        UnifiedHistoryGUI.open(plugin, staff, target);
+        var history=(UnifiedHistoryHolder)staff.getOpenInventory().getTopInventory().getHolder();
+        awaitResult(()->!history.busy);
+        assertEquals(Material.BELL,history.inventory.getItem(UnifiedHistoryGUI.REPORTS).getType());
+        click(staff,UnifiedHistoryGUI.REPORTS);
+        var scoped=(ReportGUI.Screen)staff.getOpenInventory().getTopInventory().getHolder();
+        awaitResult(()->!scoped.busy);
+        assertEquals(target.getUniqueId(), scoped.target);
+        assertEquals(1,scoped.total);
+        assertEquals(target.getName(),scoped.slots.get(10).target());
+        click(staff,45);
+        assertSame(history,staff.getOpenInventory().getTopInventory().getHolder());
+        awaitResult(()->!history.busy);
+        access.setPermission("fstaffmode.use",false);
+        click(staff,UnifiedHistoryGUI.REPORTS);
+        assertSame(history,staff.getOpenInventory().getTopInventory().getHolder());
+    }
 }

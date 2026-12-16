@@ -33,7 +33,7 @@ final class CosmeticTextMigration {
         } else return false;
         String[] keys = {"mention.message", "mention.title", "mention.subtitle", "mention.actionbar",
                 "join.message", "join.title", "join.subtitle", "join.actionbar"};
-        boolean changed = false;
+        boolean changed = migrateTemporaryBan(saved, bundled);
         for (String path : List.of("dashboard.title", "inventory-menu.title", "rank-editor.title",
                 "rank-editor.select-player", "config-editor.title", "sanction-wizard.title",
                 "submit-report.choose", "submit-report.title", "rank-editor.direct-only", "rank-editor.node")) {
@@ -70,4 +70,14 @@ final class CosmeticTextMigration {
         }
         return changed;
     }
+    private static boolean migrateTemporaryBan(YamlConfiguration saved, YamlConfiguration bundled) {
+        String key = "sanction-screen.ban-temporary";
+        String updated = bundled.getString(key);
+        if (updated == null) return false;
+        String previous = updated.replaceFirst("(?m)^.*[{]remaining[}].*\\n", "");
+        if (updated.equals(previous) || !previous.equals(saved.getString(key))) return false;
+        saved.set(key, updated);
+        return true;
+    }
+
 }

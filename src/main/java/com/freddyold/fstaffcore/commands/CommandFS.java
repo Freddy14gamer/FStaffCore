@@ -1,6 +1,8 @@
 package com.freddyold.fstaffcore.commands;
 
 import com.freddyold.fstaffcore.FStaffCore;
+import com.freddyold.fstaffcore.storage.ReportRepository.State;
+import com.freddyold.fstaffcore.util.StaffAuthorization;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -9,6 +11,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.Bukkit;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 
+import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,9 +23,11 @@ import java.util.List;
 public class CommandFS implements CommandExecutor, TabCompleter {
 
     private final FStaffCore plugin;
+    private final StaffPreferencesCommand preferences;
 
     public CommandFS(FStaffCore plugin) {
         this.plugin = plugin;
+        this.preferences = new StaffPreferencesCommand(plugin);
     }
 
     @Override
@@ -50,10 +55,14 @@ public class CommandFS implements CommandExecutor, TabCompleter {
                 }
                 plugin.vanish().toggleSuperVanish(player);
             }
-            case "lang", "idioma" -> handleLanguage(player, args);
+            case "lang", "idioma" -> preferences.legacyLanguage(player, args);
+            case "preferencias", "prefs", "pref", "preferences" -> preferences.run(player, args);
             case "list" -> handleList(player);
             case "sanciones" -> handleSanctions(player, args);
-            case "ayuda", "help" -> com.freddyold.fstaffcore.reports.ReportStatus.help(plugin,player);
+            case "ayuda", "help" -> {
+                com.freddyold.fstaffcore.reports.ReportStatus.help(plugin,player);
+                preferences.help(player);
+            }
             case "panel" -> com.freddyold.fstaffcore.gui.PanelGUI.openMain(plugin, player);
             case "config" -> handleConfig(player);
             case "reload" -> handleReload(player);
@@ -69,7 +78,7 @@ public class CommandFS implements CommandExecutor, TabCompleter {
             case "reportes", "reports" -> handleReports(player, args);
             case "build" -> handleBuildMode(player);
             case "auditlog" -> handleAuditLog(player, args);
-            case "diagnostics", "diag" -> handleDiagnostics(player);
+            case "diagnostics", "diag" -> handleDiagnostics(player, args);
             case "esp" -> handleEsp(player);
             case "watch" -> handleWatch(player, args);
             case "compare" -> handleCompare(player, args);
@@ -90,12 +99,12 @@ public class CommandFS implements CommandExecutor, TabCompleter {
             return;
         }
         if (args.length < 2) {
-            player.sendMessage("Uso: /fs watch <staff>");
+            plugin.lang().send(player, "chat-feedback.usage", "command", "/fs watch <staff>");
             return;
         }
         Player target = plugin.getServer().getPlayer(args[1]);
         if (target == null) {
-            player.sendMessage("Ese jugador no está en línea.");
+            plugin.lang().send(player, "chat-feedback.player-offline");
             return;
         }
         boolean nowWatching = plugin.watch().toggle(player, target);
@@ -108,13 +117,13 @@ public class CommandFS implements CommandExecutor, TabCompleter {
             return;
         }
         if (args.length < 3) {
-            player.sendMessage("Uso: /fs compare <jugador1> <jugador2>");
+            plugin.lang().send(player, "chat-feedback.usage", "command", "/fs compare <jugador1> <jugador2>");
             return;
         }
         Player target1 = plugin.getServer().getPlayer(args[1]);
         Player target2 = plugin.getServer().getPlayer(args[2]);
         if (target1 == null || target2 == null) {
-            player.sendMessage("Alguno de los dos jugadores no está en línea.");
+            plugin.lang().send(player, "chat-feedback.players-offline");
             return;
         }
         plugin.analyzer().compareAndReport(player, target1, target2);
@@ -126,7 +135,7 @@ public class CommandFS implements CommandExecutor, TabCompleter {
             return;
         }
         if (args.length < 2) {
-            player.sendMessage("Uso: /fs snapshot <jugador>");
+            plugin.lang().send(player, "chat-feedback.usage", "command", "/fs snapshot <jugador>");
             return;
         }
         Player target = plugin.getServer().getPlayer(args[1]);
@@ -154,9 +163,21 @@ public class CommandFS implements CommandExecutor, TabCompleter {
     }
 
     /** Muestra un diagnostico local sin exponer datos privados del staff. */
-    private void handleDiagnostics(Player player) {
-        if (!player.hasPermission("fstaffmode.diagnostics")) {
+    private void handleDiagnostics(Player player, String[] args) {
+        if (!canViewDiagnostics(player)) {
             plugin.lang().send(player, "general.no-permission");
+            return;
+        }
+        String version = plugin.getDescription().getVersion();
+        String javaVersion = Runtime.version().toString();
+        int queued = plugin.storage().queuedOperations();
+        if (args.length == 2 && args[1].equalsIgnoreCase("compact")) {
+            plugin.storage().probeDatabase(elapsedMs -> {
+                if (!canViewDiagnostics(player)) return;
+                plugin.lang().send(player, "config-editor.diag-compact", "version", version, "java", javaVersion,
+                        "storage", storageStatus(player, elapsedMs), "queued", Integer.toString(queued),
+                        "latency", elapsedMs == null ? "-" : elapsedMs + " ms");
+            });
             return;
         }
         boolean luckPerms = Bukkit.getPluginManager().getPlugin("LuckPerms") != null;
@@ -164,15 +185,18 @@ public class CommandFS implements CommandExecutor, TabCompleter {
         boolean worldEdit = Bukkit.getPluginManager().getPlugin("WorldEdit") != null
                 || Bukkit.getPluginManager().getPlugin("FastAsyncWorldEdit") != null;
         plugin.lang().send(player, "config-editor.diag-title");
-        plugin.lang().send(player, "config-editor.diag-version", "version", plugin.getDescription().getVersion(), "java", System.getProperty("java.version"));
+        plugin.lang().send(player, "config-editor.diag-version", "version", version, "java", System.getProperty("java.version"));
         plugin.lang().send(player, "config-editor.diag-server", "server", Bukkit.getVersion());
-        plugin.lang().send(player, "config-editor.diag-storage", "state", plugin.lang().text(player,
-                plugin.storage().isReady() ? "config-editor.diag-ready" : "config-editor.diag-failed"));
+        plugin.lang().send(player, "config-editor.diag-server-uptime", "duration",
+                formatUptime(ManagementFactory.getRuntimeMXBean().getUptime()));
+        plugin.lang().send(player, "config-editor.diag-plugin-uptime", "duration", formatUptime(plugin.uptimeMillis()));
+        plugin.lang().send(player, "config-editor.diag-db-queue", "count", Integer.toString(queued));
         boolean[] active = {luckPerms, placeholderApi, worldEdit};
         String[] names = {"LuckPerms", "PlaceholderAPI", "WorldEdit"};
         for (int i = 0; i < names.length; i++) plugin.lang().send(player, "config-editor.diag-integration", "name", names[i],
                 "state", plugin.lang().text(player, active[i] ? "config-editor.diag-active" : "config-editor.diag-optional"));
         var manager = plugin.configuration();
+        Boolean configHealthy;
         try {
             var disk = com.freddyold.fstaffcore.config.ConfigurationFiles.read(plugin.getDataFolder().toPath().resolve("config.yml"));
             // Usa los valores ya migrados para las claves nuevas que faltan en un archivo antiguo.
@@ -185,8 +209,49 @@ public class CommandFS implements CommandExecutor, TabCompleter {
             warnings.stream().limit(8).forEach(warning -> plugin.lang().send(player, "config-editor.diag-warning", "detail", warning));
             if (!com.freddyold.fstaffcore.config.ConfigurationManager.sameValues(disk, (org.bukkit.configuration.file.YamlConfiguration) plugin.getConfig()))
                 plugin.lang().send(player, "config-editor.result-conflict");
-            plugin.lang().send(player, issues.isEmpty() && plugin.storage().isReady() && !manager.restartRequired() ? "config-editor.diag-ok" : "config-editor.diag-errors");
-        } catch (Exception error) { plugin.lang().send(player, "config-editor.result-file"); }
+            configHealthy = issues.isEmpty() && !manager.restartRequired();
+        } catch (Exception error) {
+            plugin.lang().send(player, "config-editor.result-file");
+            configHealthy = null;
+        }
+        final Boolean checkedConfig = configHealthy;
+        plugin.storage().probeDatabase(elapsedMs -> {
+            if (!canViewDiagnostics(player)) return;
+            plugin.lang().send(player, "config-editor.diag-storage", "state", storageStatus(player, elapsedMs));
+            if (elapsedMs == null) {
+                plugin.lang().send(player, "config-editor.diag-db-probe-error");
+            } else {
+                plugin.lang().send(player, "config-editor.diag-db-probe-ok", "ms", Long.toString(elapsedMs));
+            }
+            if (checkedConfig != null) {
+                plugin.lang().send(player, checkedConfig && storageAvailable(elapsedMs)
+                        ? "config-editor.diag-ok" : "config-editor.diag-errors");
+            }
+        });
+    }
+
+    private boolean canViewDiagnostics(Player player) {
+        return StaffAuthorization.canView(player, "fstaffmode.use")
+                && StaffAuthorization.canView(player, "fstaffmode.diagnostics");
+    }
+
+    private boolean storageAvailable(Long elapsedMs) {
+        return plugin.storage().isReady() && elapsedMs != null;
+    }
+
+    private String storageStatus(Player player, Long elapsedMs) {
+        return plugin.lang().text(player, storageAvailable(elapsedMs)
+                ? "config-editor.diag-ready" : "config-editor.diag-failed");
+    }
+
+    static String formatUptime(long millis) {
+        long seconds = Math.max(0, millis) / 1_000;
+        List<String> parts = new ArrayList<>(4);
+        if (seconds >= 86_400) parts.add(seconds / 86_400 + "d");
+        if (seconds / 3_600 % 24 != 0) parts.add(seconds / 3_600 % 24 + "h");
+        if (seconds / 60 % 60 != 0) parts.add(seconds / 60 % 60 + "m");
+        if (seconds % 60 != 0 || parts.isEmpty()) parts.add(seconds % 60 + "s");
+        return String.join(" ", parts);
     }
 
     private void handleReload(Player player) {
@@ -215,7 +280,7 @@ public class CommandFS implements CommandExecutor, TabCompleter {
             return;
         }
         if (args.length < 2) {
-            player.sendMessage("Uso: /fs demote <jugador>");
+            plugin.lang().send(player, "chat-feedback.usage", "command", "/fs demote <jugador>");
             return;
         }
         Player target = plugin.getServer().getPlayer(args[1]);
@@ -223,11 +288,11 @@ public class CommandFS implements CommandExecutor, TabCompleter {
         String currentRank = plugin.ranks().provider(player).getPlayerRank(targetUuid);
         String previousRank = plugin.ranks().provider(player).getPreviousRank(currentRank);
         if (previousRank == null) {
-            player.sendMessage("Ese jugador ya está en el rango más bajo (o no tiene un rango que este plugin conozca).");
+            plugin.lang().send(player, "chat-feedback.rank-lowest");
             return;
         }
         plugin.ranks().provider(player).assignPlayerToRank(targetUuid, args[1], previousRank, null, () ->
-                player.sendMessage("§c" + args[1] + " fue degradado a " + previousRank + "."));
+                plugin.lang().send(player, "chat-feedback.rank-demoted", "player", args[1], "rank", previousRank));
     }
 
     private void handlePromote(Player player, String[] args) {
@@ -239,7 +304,7 @@ public class CommandFS implements CommandExecutor, TabCompleter {
             return;
         }
         if (args.length < 2) {
-            player.sendMessage("Uso: /fs promote <jugador>");
+            plugin.lang().send(player, "chat-feedback.usage", "command", "/fs promote <jugador>");
             return;
         }
         Player target = plugin.getServer().getPlayer(args[1]);
@@ -247,11 +312,11 @@ public class CommandFS implements CommandExecutor, TabCompleter {
         String currentRank = plugin.ranks().provider(player).getPlayerRank(targetUuid);
         String nextRank = plugin.ranks().provider(player).getNextRank(currentRank);
         if (nextRank == null) {
-            player.sendMessage("Ese jugador ya está en el rango más alto (o no tiene un rango que este plugin conozca).");
+            plugin.lang().send(player, "chat-feedback.rank-highest");
             return;
         }
         plugin.ranks().provider(player).assignPlayerToRank(targetUuid, args[1], nextRank, null, () ->
-                player.sendMessage("§a" + args[1] + " fue promovido a " + nextRank + "."));
+                plugin.lang().send(player, "chat-feedback.rank-promoted", "player", args[1], "rank", nextRank));
     }
 
     private void handleRanks(Player player) {
@@ -268,12 +333,12 @@ public class CommandFS implements CommandExecutor, TabCompleter {
             return;
         }
         if (args.length < 2) {
-            player.sendMessage("Uso: /fs revisando <jugador>");
+            plugin.lang().send(player, "chat-feedback.usage", "command", "/fs revisando <jugador>");
             return;
         }
         Player target = plugin.getServer().getPlayer(args[1]);
         if (target == null) {
-            player.sendMessage("Ese jugador no está en línea.");
+            plugin.lang().send(player, "chat-feedback.player-offline");
             return;
         }
         plugin.investigation().toggle(player, target);
@@ -347,19 +412,30 @@ public class CommandFS implements CommandExecutor, TabCompleter {
                 plugin.lang().send(player, "suite.usage");
                 return;
             }
+            int id;
             try {
-                int id = Integer.parseInt(args[2]);
-                plugin.storage().resolveReport(id, player.getName(), success -> {
-                    if (com.freddyold.fstaffcore.util.StaffAuthorization.canView(player, "fstaffmode.use"))
-                        plugin.lang().send(player, success ? "suite.done" : "suite.stale", "id", Integer.toString(id));
-                });
+                id = Integer.parseInt(args[2]);
             } catch (NumberFormatException e) {
                 plugin.lang().send(player, "suite.usage");
+                return;
             }
+            if (id <= 0) {
+                plugin.lang().send(player, "suite.usage");
+                return;
+            }
+            plugin.storage().decideReport(id, player.getName(), State.RESOLVED, result -> {
+                if (!StaffAuthorization.canView(player, "fstaffmode.use")) return;
+                String key = result == null ? "suite.error" : result ? "suite.done" : "suite.stale";
+                plugin.lang().send(player, key, "id", Integer.toString(id));
+            });
             return;
         }
-        plugin.storage().queryPendingReports(10, reports -> {
-            if (!com.freddyold.fstaffcore.util.StaffAuthorization.canView(player, "fstaffmode.use")) return;
+        plugin.storage().loadPendingReports(10, reports -> {
+            if (!StaffAuthorization.canView(player, "fstaffmode.use")) return;
+            if (reports == null) {
+                plugin.lang().send(player, "tracking.error");
+                return;
+            }
             if (reports.isEmpty()) {
                 plugin.lang().send(player, "suite.empty");
                 return;
@@ -378,7 +454,7 @@ public class CommandFS implements CommandExecutor, TabCompleter {
             return;
         }
         if (args.length < 2) {
-            player.sendMessage("Uso: /fs historial <jugador>");
+            plugin.lang().send(player, "chat-feedback.usage", "command", "/fs historial <jugador>");
             return;
         }
         Player online = plugin.getServer().getPlayer(args[1]);
@@ -415,12 +491,12 @@ public class CommandFS implements CommandExecutor, TabCompleter {
             return;
         }
         if (args.length < 2) {
-            player.sendMessage("Uso: /fs sanciones <jugador> | /fs sanciones aprobar <id>");
+            plugin.lang().send(player, "chat-feedback.usage", "command", "/fs sanciones <jugador> | /fs sanciones aprobar <id>");
             return;
         }
         if (args[1].equalsIgnoreCase("aprobar")) {
             if (args.length < 3) {
-                player.sendMessage("Uso: /fs sanciones aprobar <id>");
+                plugin.lang().send(player, "chat-feedback.usage", "command", "/fs sanciones aprobar <id>");
                 return;
             }
             plugin.sanctions().approve(player, args[2]);
@@ -428,20 +504,11 @@ public class CommandFS implements CommandExecutor, TabCompleter {
         }
         Player target = plugin.getServer().getPlayer(args[1]);
         if (target == null) {
-            player.sendMessage("Ese jugador no está en línea.");
+            plugin.lang().send(player, "chat-feedback.player-offline");
             return;
         }
         plugin.sanctions().startDraft(player, target);
         com.freddyold.fstaffcore.gui.SanctionsGUI.openTypeMenu(plugin, player);
-    }
-
-    private void handleLanguage(Player player, String[] args) {
-        if (args.length < 2) {
-            player.sendMessage("Idiomas disponibles: " + String.join(", ", plugin.lang().availableLanguages()));
-            return;
-        }
-        plugin.lang().setPlayerLanguage(player, args[1].toLowerCase());
-        plugin.lang().send(player, "general.language-changed");
     }
 
     private void handleList(Player player) {
@@ -457,7 +524,8 @@ public class CommandFS implements CommandExecutor, TabCompleter {
             }
             builder.append(online.getName()).append(" ");
         });
-        player.sendMessage("Staff activo: " + (builder.isEmpty() ? "nadie ahora mismo." : builder.toString().trim()));
+        if (builder.isEmpty()) plugin.lang().send(player, "chat-feedback.staff-none");
+        else plugin.lang().send(player, "chat-feedback.staff-active", "list", builder.toString().trim());
     }
 
     private static final List<String> PLAYER_TARGET_SUBCOMMANDS = List.of("sanciones", "staffstats", "revisando", "watch", "compare", "snapshot", "promote", "promover", "historial", "auditlog", "demote", "degradar");
@@ -465,10 +533,20 @@ public class CommandFS implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (!(sender instanceof Player viewer) || !com.freddyold.fstaffcore.util.StaffAuthorization.canView(viewer, "fstaffmode.use")) return List.of();
+        if (args.length == 0) return List.of();
         if (args.length == 1) {
             return List.of("supervanish", "lang", "list", "sanciones", "panel", "config", "staffstats",
                     "revisando", "undo", "credits", "hidevanished", "rangos", "ranks", "esp", "watch", "compare", "snapshot",
-                    "help", "ayuda", "promote", "demote", "historial", "reportes", "reports", "build", "auditlog", "diagnostics", "reload");
+                    "help", "ayuda", "promote", "demote", "historial", "reportes", "reports", "build", "auditlog", "diagnostics", "reload",
+                    "preferencias", "prefs", "pref", "preferences", "idioma");
+        }
+        if (StaffPreferencesCommand.COMMANDS.contains(args[0].toLowerCase(java.util.Locale.ROOT))
+                || args[0].equalsIgnoreCase("lang") || args[0].equalsIgnoreCase("idioma")) {
+            return preferences.complete(viewer, args);
+        }
+        if (args.length == 2 && (args[0].equalsIgnoreCase("diagnostics") || args[0].equalsIgnoreCase("diag"))
+                && canViewDiagnostics(viewer) && "compact".startsWith(args[1].toLowerCase(java.util.Locale.ROOT))) {
+            return List.of("compact");
         }
         if ((args.length == 2 || args.length == 3) && PLAYER_TARGET_SUBCOMMANDS.contains(args[0].toLowerCase(java.util.Locale.ROOT))) {
             // El autocompletado tampoco revela a quienes el jugador no puede ver.

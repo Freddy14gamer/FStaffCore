@@ -2,11 +2,17 @@
 # Formato: MiniMessage (https://docs.advntr.dev/minimessage/format.html)
 
 staffmode:
+  snapshot-error: "<red>No se pudo guardar tu inventario. El modo staff no se activó.</red>"
+  recovery-error: "<red>No se pudo recuperar el inventario de staff. La copia se conservó; avisa a un administrador.</red>"
+  recovered: "<green>Inventario anterior restaurado. El modo staff quedó desactivado.</green>"
   enter: "<gradient:#55FFFF:#00AA00>Has entrado en modo Staff.</gradient>"
   leave: "<yellow>Has salido del modo Staff. Tu inventario ha sido restaurado.</yellow>"
   resumed: "<gradient:#55FFFF:#00AA00>Sigues en modo Staff (retomado tras reconectar).</gradient>"
 
 freeze:
+  review-resumed: "<gold>La revisión continúa.</gold> <white>Sigues congelado hasta que el staff la cierre.</white>"
+  review-paused: "<gold>{player}</gold> se desconectó. Su revisión sigue abierta."
+  review-reconnected: "<white>{player}</white> regresó y su marcador de revisión se restauró."
   froze-target:
     - "<aqua>Jugador congelado. Que no se mueva ni un pixel.</aqua>"
     - "<aqua>{player} queda inmóvil hasta nuevo aviso.</aqua>"
@@ -84,6 +90,7 @@ sanctions:
   unmute-applied: "<green>{player} fue desmuteado.</green>"
 
 staffchat:
+  private-line: "<white><bold>{player}</bold></white><gray>: </gray>{message}"
   alert: "<gradient:#FF5555:#FFAA00><bold>ALERTA</bold></gradient> <white>{player}: {message}</white>"
   toggled-on: "<dark_aqua>Chat de staff activado. Tus mensajes ahora van solo al staff.</dark_aqua>"
   toggled-off: "<gray>Chat de staff desactivado. Volviste al chat normal.</gray>"
@@ -463,6 +470,24 @@ config-editor:
     material: "<gray>Cambia el icono del botón, no la acción que realiza.</gray>"
     name: "<gray>Vacío usa el nombre del idioma de cada staff.</gray>"
     lore: "<gray>Texto bajo el nombre. Vacío usa las líneas del idioma.</gray>"
+  ux-browse-detail: "<gray>Abre la ficha; no cambia el valor.</gray>"
+  ux-apply-filter: "<aqua>Filtrar por momento de aplicación</aqua>"
+  ux-apply-all: "<gray>Todos los ajustes modificados.</gray>"
+  ux-apply-filter-hint: "<yellow>Clic izquierdo: siguiente filtro. Clic derecho: anterior.</yellow>"
+  ux-bundled-default: "<gold>Predeterminado del plugin</gold>"
+  ux-same-default: "<gray>Coincide con el predeterminado.</gray>"
+  ux-diff-default: "<yellow>Difiere del predeterminado.</yellow>"
+  ux-list-total: "<gray>Elementos: {count}</gray>"
+  ux-hidden-text: "<gray>Texto libre omitido de esta comparación.</gray>"
+  ux-unavailable-value: "<gray>Valor no disponible.</gray>"
+  ux-copy-path: "<aqua>Copiar ruta del ajuste</aqua>"
+  ux-copy-path-hint: "<gray>Envía al chat un enlace para copiar solo la ruta, nunca el valor.</gray>"
+  ux-copy-path-message: "<aqua>Clic para copiar:</aqua> <white>{path}</white>"
+  ux-result-title: "<aqua>Resultado de configuración</aqua>"
+  ux-result-next-restart: "<gold>Ajuste guardado. Se aplicará tras reiniciar el plugin.</gold>"
+  ux-result-general: "<gray>Resultado general de configuración.</gray>"
+  ux-rule-count: "<gray>Incidencias en esta categoría: {count}</gray>"
+  ux-more-rules: "<gray>Y {count} comprobaciones más.</gray>"
   simple-overview: "<gray>Elige qué quieres cambiar. No necesitas editar YAML.</gray>"
   home-help: "<gray>Los cambios delicados pedirán confirmación.</gray>"
   search-results-help: "<gray>Resultados de búsqueda · todos los ajustes.</gray>"
@@ -470,8 +495,8 @@ config-editor:
   advanced-help: "<gray>Ver todas las opciones de esta categoría.</gray>"
   small-group-help: "<gray>Unos pocos ajustes, explicados paso a paso.</gray>"
   panel-group-help: "<gray>Elige un botón y cambia su aspecto o posición.</gray>"
-  friendly-search-hint: "<gray>Busca por nombre: sonido, idioma, partículas…</gray>"
-  friendly-search-prompt: "<aqua>¿Qué quieres ajustar? Escribe un nombre o parte de la ruta.</aqua> <gray>cancelar para volver.</gray>"
+  friendly-search-hint: "<gray>Combina palabras de la ruta, el nombre o la categoría.</gray>"
+  friendly-search-prompt: "<aqua>Escribe palabras del nombre, la ruta o la categoría.</aqua> <gray>cancelar para volver.</gray>"
   friendly-changed: "<green>✓ {name}</green> <dark_gray>→</dark_gray> <white>{value}</white>"
   friendly-value: "<gray>Ahora:</gray> <white>{value}</white>"
   list-count: "<gray>{count} elementos · abre para verlos y editarlos.</gray>"
@@ -494,6 +519,7 @@ config-editor:
     reports: "<gray>Espera entre reportes y sonido de aviso.</gray>"
     easter_egg: "<gray>Detalles privados, sin ventajas ni permisos.</gray>"
   topics:
+    author-advanced: "<white>Detalles avanzados del autor</white>"
     cosmetics-main: "<aqua>Saludos y perfil →</aqua>"
     cosmetics-effects: "<aqua>Efectos privados →</aqua>"
     cosmetics-style: "<aqua>Aspecto y consola →</aqua>"
@@ -563,10 +589,12 @@ config-editor:
         enabled: "<gray>Muestra una copia de solo lectura sin abrir el cofre real.</gray>"
         chat-notification: "<gray>Confirma en tu chat que la inspección es silenciosa.</gray>"
     freeze:
+      keep-on-reconnect: "<gray>Si el jugador vuelve al mismo servidor, recupera el estado, aviso y marcador de revisión.</gray>"
       block-commands-while-frozen: "<gray>Bloquea comandos salvo los de la lista permitida.</gray>"
       allowed-commands: "<gray>Comandos permitidos durante la revisión; sin / ni argumentos.</gray>"
       give-blindness: "<gray>Oscurece la visión del jugador congelado.</gray>"
       disconnect-ban:
+        allow-personal-auto: "<gray>Permite que el staff autorizado active su propia preferencia de baneo automático.</gray>"
         enabled: "<gray>Habilita el ban por desconectarse estando congelado.</gray>"
         auto: "<gray>ON: consola banea. OFF: confirma quien lo congeló.</gray>"
         reason: "<gray>Motivo del ban permanente por desconexión.</gray>"
@@ -702,6 +730,12 @@ config-editor:
   diag-version: "<gray>Versión:</gray> <white>{version}</white> <dark_gray>|</dark_gray> <gray>Java:</gray> <white>{java}</white>"
   diag-server: "<gray>Servidor:</gray> <white>{server}</white>"
   diag-storage: "<gray>Base de datos SQLite:</gray> <white>{state}</white>"
+  diag-db-probe-ok: "<green>SQLite respondió a la consulta de prueba.</green> <gray>Tiempo: {ms} ms.</gray>"
+  diag-db-probe-error: "<red>SQLite no pudo completar la consulta de prueba.</red>"
+  diag-server-uptime: "<gray>Tiempo activo de la JVM del servidor:</gray> <white>{duration}</white>"
+  diag-plugin-uptime: "<gray>Tiempo activo de FStaffCore:</gray> <white>{duration}</white>"
+  diag-db-queue: "<gray>Operaciones de SQLite en espera:</gray> <white>{count}</white>"
+  diag-compact: "FStaffCore {version} | Java {java} | SQLite {storage} | cola {queued} | consulta {latency}"
   diag-integration: "<gray>{name}:</gray> <white>{state}</white>"
   diag-ok: "<green>Configuración válida y almacenamiento disponible.</green>"
   diag-warning: "<gold>Revisar:</gold> <gray>{detail}</gray>"
@@ -860,12 +894,14 @@ config-editor:
         enabled: "<white>Inspección silenciosa</white>"
         chat-notification: "<white>Aviso de inspección en chat</white>"
     freeze:
+      keep-on-reconnect: "<white>Conservar revisión al reconectar</white>"
       block-commands-while-frozen: "<white>Bloquear comandos durante freeze</white>"
       allowed-commands: "<white>Comandos permitidos durante freeze</white>"
       sound-on-freeze: "<white>Sonido al congelar</white>"
       sound-on-unfreeze: "<white>Sonido al descongelar</white>"
       give-blindness: "<white>Ceguera durante la revisión</white>"
       disconnect-ban:
+        allow-personal-auto: "<white>Autorizar baneo automático personal</white>"
         enabled: "<white>Ban al desconectar congelado</white>"
         auto: "<white>Ban automático por consola</white>"
         reason: "<white>Motivo por desconexión</white>"
@@ -1042,6 +1078,34 @@ admin-menu:
   modified: "<gold>Se editará una entrada</gold>"
 
 history-review:
+  received-reports: "<aqua>Reportes recibidos</aqua>"
+  received-reports-hint: "<gray>Abrir solo los reportes recibidos por este jugador.</gray>"
+  period: "<aqua>Periodo del historial</aqua>"
+  period-all: "<gray>Todo el historial</gray>"
+  period-day: "<gray>Últimas 24 horas</gray>"
+  period-week: "<gray>Últimos 7 días</gray>"
+  period-month: "<gray>Últimos 30 días</gray>"
+  period-hint: "<gray>Clic para cambiar de periodo.</gray>"
+  active-filter: "<aqua>Estado de la sanción</aqua>"
+  active-only: "<green>Solo baneos y silenciamientos vigentes en el registro</green>"
+  active-all: "<gray>Todos los estados</gray>"
+  active-hint: "<gray>No incluye sanciones vencidas ni revocadas.</gray>"
+  sort-order: "<aqua>Orden cronológico</aqua>"
+  sort-oldest: "<gray>Lo más antiguo primero · Clic para invertir.</gray>"
+  sort-newest: "<gray>Lo más reciente primero · Clic para invertir.</gray>"
+  period-summary: "<aqua>Resumen del periodo</aqua>"
+  summary-open: "<gray>Clic para ver el total por categoría.</gray>"
+  count-bans: "<gray>Baneos: <white>{count}</white></gray>"
+  count-mutes: "<gray>Silenciamientos: <white>{count}</white></gray>"
+  count-kicks: "<gray>Expulsiones: <white>{count}</white></gray>"
+  count-notes: "<gray>Notas: <white>{count}</white></gray>"
+  summary-scope: "<gray>Cuenta todas las categorías y estados del periodo.</gray>"
+  jump-id: "<aqua>Buscar por ID del registro</aqua>"
+  jump-hint: "<gray>Solo este jugador. No aplica los filtros de la lista.</gray>"
+  jump-prompt: "<yellow>Escribe un ID como BAN-12, MUTE-8, KICK-3 o NOTE-5. Escribe cancelar para volver.</yellow>"
+  jump-invalid: "<red>ID inválido. Usa BAN-, MUTE-, KICK- o NOTE- seguido del número.</red>"
+  jump-missing: "<gray>No se encontró ese registro en el historial de este jugador.</gray>"
+  jump-result: "<aqua>Coincidencia por ID</aqua>"
   quick-filter: "<yellow>Clic <dark_gray>» <white>Ver esta categoría sin filtrar por motivo."
   clear: "<yellow>Clic derecho <dark_gray>» <white>Quitar todos los filtros."
   no-filter: "<gray>Sin filtros activos."
@@ -1154,6 +1218,8 @@ player-picker:
   invalid: "<yellow>Usa entre 1 y 32 caracteres. Se conserva tu búsqueda."
 
 suite:
+  inbox-target: "<aqua><bold>Reportes de {player}</bold></aqua>"
+  back-history: "<yellow>← Volver al historial</yellow>"
   kick-message: "<red>Has sido expulsado.</red> <white>{reason}</white>"
   ban-message: "<red>Acceso suspendido.</red> <white>{reason}</white>"
   usage: "<yellow>Usa /fs reportes resolver [id]</yellow>"
@@ -1213,8 +1279,23 @@ suite:
 
 tracking:
   usage: "<yellow>Usa /misreportes [id]</yellow>"
+  usage-navigation: "<yellow>Más opciones: /misreportes pagina (número), /misreportes estado (pendiente|resuelto|descartado) [página] o /misreportes resumen.</yellow>"
   none: "<gray>No hay reportes tuyos que coincidan.</gray>"
   mine: "<aqua><bold>Tus reportes · hasta 10 recientes</bold></aqua>"
+  page-heading: "<aqua><bold>Tus reportes · {filter} · Página {page}</bold></aqua>"
+  page-previous: "<aqua>← Página anterior ({page})</aqua>"
+  page-next: "<aqua>Página siguiente ({page}) →</aqua>"
+  filter-all: "Todos"
+  state-pending: "Pendientes"
+  state-resolved: "Resueltos"
+  state-dismissed: "Descartados"
+  personal-summary: "<aqua><bold>Tus reportes</bold></aqua> · <gold>Pendientes {pending}</gold> · <green>Resueltos {resolved}</green> · <gray>Descartados {dismissed}</gray>"
+  detail-heading: "<aqua><bold>Comprobante #{id}</bold></aqua>"
+  detail-received: "<gray>Recibido {date} UTC · hace {age}</gray>"
+  detail-date-unknown: "<gray>Fecha de envío no disponible.</gray>"
+  detail-pending: "<gray>Este reporte está pendiente de revisión por el equipo de moderación.</gray>"
+  detail-resolved: "<gray>El equipo de moderación revisó y cerró este reporte.</gray>"
+  detail-dismissed: "<gray>El equipo de moderación revisó y descartó este reporte.</gray>"
   pending: "<white>#{id} · {player}</white> <gold>· Pendiente</gold>"
   resolved: "<white>#{id} · {player}</white> <green>· Resuelto</green>"
   dismissed: "<white>#{id} · {player}</white> <gray>· Descartado</gray>"
@@ -1230,3 +1311,146 @@ tracking:
   reminder: "<gold>Reportes pendientes · {count} · Clic para revisar</gold>"
   closed: "<green>Tu reporte #{id} se resolvió.</green>"
   rejected: "<yellow>Tu reporte #{id} se descartó.</yellow>"
+
+fs-inbox-features:
+  refresh-hint: "<gray>Conserva la página, el orden y los filtros.</gray>"
+  refreshing: "<aqua>Actualizando reportes…</aqua>"
+  refresh-stale: "<yellow>No se actualizó. Se muestran los resultados anteriores. Clic para reintentar.</yellow>"
+  reset: "<aqua>Restablecer vista</aqua>"
+  reset-hint: "<gray>Vuelve a pendientes, sin filtros, en la primera página.</gray>"
+  jump: "<aqua>Ir a una página</aqua>"
+  jump-hint: "<gray>Escribe una página del 1 al {max}.</gray>"
+  jump-prompt: "<yellow>Escribe una página del 1 al {max}, o cancelar.</yellow>"
+  jump-invalid: "<yellow>Página inválida. Usa un número del 1 al {max}.</yellow>"
+  recency-any: "<aqua>Fecha: todas</aqua>"
+  recency-day: "<aqua>Fecha: últimas 24 horas</aqua>"
+  recency-week: "<aqua>Fecha: últimos 7 días</aqua>"
+  recency-hint: "<gray>Clic para cambiar el período, sin cambiar el orden.</gray>"
+  saved-view: "<aqua>Reportes guardados ({count})</aqua>"
+  saved-view-active: "<gold>Solo guardados ({count})</gold>"
+  saved-view-hint: "<gray>Activa o desactiva el filtro personal de esta sesión.</gray>"
+  mark: "<aqua>Guardar para revisar después</aqua>"
+  unmark: "<gold>Quitar de mis guardados</gold>"
+  mark-hint: "<gray>Solo tú lo ves. Se borra al desconectarte.</gray>"
+  saved-full: "<yellow>Ya guardaste {max} reportes. Quita uno para guardar otro.</yellow>"
+
+shift:
+  usage: "<aqua>/fshift</aqua> <gray>· Estado privado</gray><newline><gray>/fshift break [5–120|off] · /fshift snooze</gray><newline><gray>/fshift check [mark|unmark] [inbox|followup|handoff] · /fshift end</gray>"
+  inactive: "<gray>No estás en modo staff. Actívalo con /fs para usar las herramientas de turno.</gray>"
+  active: "<aqua>Modo staff activo</aqua> <gray>· Tiempo de turno: {elapsed}</gray>"
+  break-usage: "<yellow>Usa /fshift break <gray>5–120</gray> u <gray>off</gray>.</yellow>"
+  break-off: "<gray>Recordatorio de pausa desactivado.</gray>"
+  break-in: "<gray>Recordatorio privado en {minutes} min.</gray>"
+  break-due: "<gold>Hora de tomar una pausa.</gold> <gray>Usa /fshift snooze para aplazar el aviso 5 min.</gray>"
+  break-due-state: "<gold>Pausa pendiente.</gold> <gray>Usa /fshift snooze o /fshift break off.</gray>"
+  snooze-unavailable: "<gray>Puedes aplazar el recordatorio cuando haya llegado.</gray>"
+  snoozed: "<gray>Recordatorio aplazado 5 min.</gray>"
+  check-usage: "<yellow>Usa /fshift check mark|unmark inbox|followup|handoff.</yellow>"
+  check-title: "<aqua>Lista personal</aqua> <gray>· {done}/{total} completadas</gray>"
+  check-done: "<green>✓ {task}</green>"
+  check-open: "<gray>○ {task}</gray>"
+  marked: "<green>Marcada:</green> <gray>{task}</gray>"
+  unmarked: "<gray>Desmarcada: {task}</gray>"
+  preview: "<aqua>Vista previa de cierre</aqua> <gray>· Tiempo de turno: {elapsed}</gray>"
+  preview-only: "<gray>Sigues en modo staff. No se guardó ni compartió este resumen.</gray>"
+  task:
+    inbox: "Revisar bandeja de reportes"
+    followup: "Revisar acciones pendientes"
+    handoff: "Preparar el relevo"
+
+chat-feedback:
+  player-offline: "Ese jugador no está conectado."
+  players-offline: "Al menos uno de los jugadores no está conectado."
+  ip-target-offline: "El jugador debe estar conectado para preparar un baneo por IP."
+  ip-unavailable: "No se pudo obtener la dirección IP del jugador."
+  rank-lowest: "El jugador ya tiene el rango más bajo o su rango no está administrado aquí."
+  rank-highest: "El jugador ya tiene el rango más alto o su rango no está administrado aquí."
+  rank-promoted: "<white>{player}</white> subió al rango <green>{rank}</green>."
+  rank-demoted: "<white>{player}</white> bajó al rango <yellow>{rank}</yellow>."
+  languages: "Idiomas disponibles: <white>{list}</white>."
+  staff-active: "Staff activo: <white>{list}</white>"
+  staff-none: "No hay nadie en modo staff ahora."
+  invalid-duration: "Duración inválida. Prueba <white>30m</white>, <white>1h</white> o <white>1d</white>."
+  usage: "Usa <white>{command}</white>."
+
+supervision:
+  watch-line: "<white>{player}</white> · {detail}"
+  player-title: "Resumen de <white>{player}</white>"
+  no-activity: "Aún no hay actividad registrada."
+  sessions: "Sesiones de staff: <white>{count}</white>"
+  elapsed: "Tiempo en modo staff: <white>{duration}</white>"
+  actions-label: "Acciones registradas"
+  action-row: "{type} · <white>{count}</white>"
+  no-ranking: "Aún no hay actividad suficiente para mostrar el ranking."
+  ranking-title: "Actividad del equipo"
+  ranking-row: "<gold>#{index}</gold>  <white>{player}</white> · {count} acciones"
+  no-actions: "No hay acciones registradas."
+  audit-title: "Registro de auditoría"
+  audit-row: "{time} · <white>{staff}</white> · {type} → <white>{player}</white>{detail}"
+  no-snapshot: "No hay una captura guardada de <white>{player}</white>."
+  snapshot-title: "Última captura de <white>{player}</white>"
+  snapshot-location: "Ubicación: <white>{value}</white>"
+  snapshot-inventory: "Inventario: <white>{value}</white>"
+  snapshot-empty: "El inventario estaba vacío."
+  no-notes: "Aún no hay notas sobre <white>{player}</white>."
+  notes-title: "Notas sobre <white>{player}</white>"
+  note-row: "<white>{staff}</white>: {detail}"
+  daily-title: "Resumen de hoy"
+  daily-sanctions: "Sanciones de hoy: <white>{count}</white>"
+
+freeze-sidebar:
+  title: "<gradient:#FFD279:#FF8D9B><bold>REVISIÓN EN CURSO</bold></gradient>"
+  lines:
+    - "<gray>Estado:</gray> <gold>En revisión</gold>"
+    - "<gray>Tiempo:</gray> <aqua>{time}</aqua>"
+    - " "
+    - "<white>Usa el chat para</white>"
+    - "<white>hablar con el staff.</white>"
+    - "<gray>Permanece conectado.</gray>"
+
+sanction-screen:
+  reason-unspecified: "No se indicó un motivo público."
+  kick: |-
+    <gradient:#FFD279:#FF9EAA><bold>EXPULSIÓN</bold></gradient>
+    <gray>Tu sesión en el servidor terminó.</gray>
+
+    <gold>Motivo público</gold>
+    <white>{reason}</white>
+
+    <gray>Si necesitas una aclaración, consulta al equipo del servidor.</gray>
+  ban-temporary: |-
+    <gradient:#FF8D9B:#FFD0D8><bold>ACCESO SUSPENDIDO</bold></gradient>
+    <gray>Este baneo es temporal.</gray>
+
+    <gold>Motivo público</gold>
+    <white>{reason}</white>
+    <gold>Tiempo restante:</gold> <white>{remaining}</white>
+    <gold>Disponible de nuevo:</gold> <white>{expiry}</white>
+
+    <gray>Si necesitas una aclaración, consulta al equipo del servidor.</gray>
+  ban-permanent: |-
+    <gradient:#FF8D9B:#FFD0D8><bold>ACCESO BLOQUEADO</bold></gradient>
+    <gray>Este baneo es permanente y no tiene vencimiento.</gray>
+
+    <gold>Motivo público</gold>
+    <white>{reason}</white>
+
+    <gray>Si necesitas una aclaración, consulta al equipo del servidor.</gray>
+
+staff-prefs:
+  help: "<gray>Preferencias personales · /fs preferencias</gray>"
+  title: "<aqua><bold>Tus preferencias de moderación</bold></aqua>"
+  current-language: "<gray>Idioma:</gray> <white>{language}</white>"
+  current-disconnect: "<gray>Al desconectarse un jugador en revisión:</gray> <white>{mode}</white>"
+  usage: "<gray>/fs preferencias idioma (es|en) · /fs preferencias desconexion (heredar|revision|manual|auto)</gray>"
+  language-usage: "<yellow>Usa /fs idioma seguido del código del idioma.</yellow>"
+  language-invalid: "<yellow>Ese idioma no está disponible. Tu preferencia no cambió.</yellow>"
+  disconnect-usage: "<yellow>Elige heredar, revision, manual o auto.</yellow>"
+  disconnect-saved: "<green>Preferencia de desconexión guardada:</green> <white>{mode}</white>"
+  save-error: "<red>No se pudo guardar la preferencia. No se cambió.</red>"
+  policy-disabled: "<yellow>El servidor tiene desactivadas las sanciones al desconectarse durante una revisión.</yellow>"
+  auto-denied: "<yellow>No puedes usar el modo automático con la política y los permisos actuales.</yellow>"
+  mode-inherit: "Heredar del servidor"
+  mode-review: "Revisión"
+  mode-manual: "Confirmación manual"
+  mode-auto: "Automático"

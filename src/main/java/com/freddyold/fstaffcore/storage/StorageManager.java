@@ -8,11 +8,15 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Persists FStaff session/action history so it survives restarts and can
@@ -153,16 +157,6 @@ public class StorageManager {
                     unmuted_at INTEGER
                 );
                 """;
-        String playerIps = """
-                CREATE TABLE IF NOT EXISTS player_ips (
-                    player_uuid TEXT NOT NULL,
-                    player_name TEXT NOT NULL,
-                    ip TEXT NOT NULL,
-                    first_seen INTEGER NOT NULL,
-                    last_seen INTEGER NOT NULL,
-                    PRIMARY KEY (player_uuid, ip)
-                );
-                """;
         try (Statement statement = connection.createStatement()) {
             statement.execute(sessions);
             statement.execute(actions);
@@ -172,7 +166,6 @@ public class StorageManager {
             statement.execute(reports);
             statement.execute(bans);
             statement.execute(mutes);
-            statement.execute(playerIps);
             migrateColumn(statement, "player_bans", "ban_kind", "TEXT");
             migrateColumn(statement, "player_bans", "ban_key", "TEXT");
             migrateColumn(statement, "player_bans", "runtime_source", "TEXT");
@@ -194,9 +187,11 @@ public class StorageManager {
                     "CREATE INDEX IF NOT EXISTS idx_bans_target_time ON player_bans(target_uuid, banned_at DESC)",
                     "CREATE INDEX IF NOT EXISTS idx_mutes_target_active_time ON player_mutes(target_uuid, active, muted_at DESC)",
                     "CREATE INDEX IF NOT EXISTS idx_mutes_target_time ON player_mutes(target_uuid, muted_at DESC)",
-                    "CREATE INDEX IF NOT EXISTS idx_ips_address ON player_ips(ip)",
                     "CREATE INDEX IF NOT EXISTS idx_reports_by_source ON player_reports(reporter_uuid, resolved, target_uuid)",
                     "CREATE INDEX IF NOT EXISTS idx_reports_resolved_time ON player_reports(resolved, created_at DESC)",
+                    "CREATE INDEX IF NOT EXISTS idx_reports_receipts ON player_reports(reporter_uuid, id DESC)",
+                    "CREATE INDEX IF NOT EXISTS idx_reports_receipt_state ON player_reports(reporter_uuid, resolved, id DESC)",
+                    "CREATE INDEX IF NOT EXISTS idx_reports_target_state ON player_reports(target_uuid, resolved, created_at, id)",
                     "CREATE INDEX IF NOT EXISTS idx_egg_player ON easter_egg_triggers(easter_egg_id, player_uuid)",
                     "CREATE INDEX IF NOT EXISTS idx_egg_ip ON easter_egg_triggers(easter_egg_id, player_ip)"
             }) {
@@ -215,26 +210,70 @@ public class StorageManager {
         statement.execute("ALTER TABLE " + table + " ADD COLUMN " + column + " " + type);
     }
 
-    public void queryHistoryPage(String uuid, HistoryEntry.Kind kind, String reason, int page, int reasonPage, boolean includeReasons,
-                                 Consumer<HistoryRepository.Page> callback) {
+    @FunctionalInterface
+    interface DatabaseOperation<T> {
+        T run(Connection connection) throws SQLException;
+    }
+
+    /**
+     * Keep repository failures inside the worker operation, so the caller is always
+     * given a result to post (including its existing failure sentinel).
+     */
+    static <T> T runOrFallback(Connection db, DatabaseOperation<T> operation, T fallback,
+                                Logger logger, String failureMessage) {
+        if (db == null) return fallback;
+        try {
+            return operation.run(db);
+        } catch (SQLException | RuntimeException error) {
+            logger.log(Level.WARNING, failureMessage, error);
+            return fallback;
+        }
+    }
+
+    private <T> void withStorageResult(DatabaseOperation<T> operation, T fallback, String failureMessage, Consumer<T> callback) {
         worker.execute(() -> {
-            HistoryRepository.Page result = null;
-            try {
-                if (connection != null) result = HistoryRepository.page(connection, uuid, kind, reason, page, reasonPage, includeReasons);
-            } catch (SQLException error) { plugin.getLogger().log(Level.WARNING, "No se pudo cargar el historial.", error); }
-            var loaded = result;
-            onMainThread(() -> callback.accept(loaded));
+            T result = runOrFallback(connection, operation, fallback, plugin.getLogger(), failureMessage);
+            onMainThread(() -> callback.accept(result));
         });
     }
 
+    /** Counts operations waiting to run without inspecting their contents. */
+    public int queuedOperations() {
+        return worker.queuedOperations();
+    }
+
+    /** Checks the current SQLite connection without reading or writing player data. Null means unavailable. */
+    public void probeDatabase(Consumer<Long> callback) {
+        withStorageResult(db -> {
+            long start = System.nanoTime();
+            try (var statement = db.createStatement();
+                 var rows = statement.executeQuery("SELECT 1")) {
+                if (!rows.next() || rows.getInt(1) != 1) return null;
+            }
+            return TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
+        }, null, "No se pudo comprobar la conexión SQLite.", callback);
+    }
+
+    public void queryHistoryPage(String uuid, HistoryEntry.Kind kind, String reason, int page, int reasonPage, boolean includeReasons,
+                                 Consumer<HistoryRepository.Page> callback) {
+        queryHistoryPage(uuid, kind, reason, page, reasonPage, includeReasons, HistoryRepository.Filter.defaults(), callback);
+    }
+
+    public void queryHistoryPage(String uuid, HistoryEntry.Kind kind, String reason, int page, int reasonPage,
+                                 boolean includeReasons, HistoryRepository.Filter filter, Consumer<HistoryRepository.Page> callback) {
+        withStorageResult(db -> HistoryRepository.page(db, uuid, kind, reason, page, reasonPage, includeReasons, filter),
+                null, "No se pudo cargar el historial.", callback);
+    }
+
+    public void lookupHistoryEntry(String uuid, HistoryEntry.Kind kind, long id,
+                                   Consumer<java.util.Optional<HistoryEntry>> callback) {
+        withStorageResult(db -> java.util.Optional.ofNullable(HistoryRepository.lookup(db, uuid, kind, id)),
+                null, "No se pudo consultar el registro del historial.", callback);
+    }
+
     public void queryCurrentHistoryEntry(HistoryEntry selected, Consumer<HistoryEntry> callback) {
-        worker.execute(() -> {
-            HistoryEntry result = null;
-            try { if (connection != null) result = HistoryRepository.current(connection, selected); }
-            catch (SQLException error) { plugin.getLogger().log(Level.WARNING, "No se pudo verificar la sancion.", error); }
-            var loaded = result;
-            onMainThread(() -> callback.accept(loaded));
-        });
+        withStorageResult(db -> HistoryRepository.current(db, selected),
+                null, "No se pudo verificar la sancion.", callback);
     }
 
     public void changeHistoryEntry(HistoryEntry entry, String staffUuid, String staffName, String reason,
@@ -589,24 +628,13 @@ public class StorageManager {
 
     /** Most recent unresolved reports, newest first. */
     public void queryPendingReports(int limit, Consumer<List<ReportRow>> callback) {
-        worker.execute(() -> {
-            List<ReportRow> reports = new java.util.ArrayList<>();
-            if (connection != null) {
-                String sql = "SELECT id, reporter_name, target_name, reason, created_at FROM player_reports WHERE resolved = 0 ORDER BY created_at DESC LIMIT ?";
-                try (var statement = connection.prepareStatement(sql)) {
-                    statement.setInt(1, limit);
-                    try (var results = statement.executeQuery()) {
-                        while (results.next()) {
-                            reports.add(new ReportRow(results.getInt("id"), results.getString("reporter_name"),
-                                    results.getString("target_name"), results.getString("reason"), results.getLong("created_at")));
-                        }
-                    }
-                } catch (SQLException e) {
-                    plugin.getLogger().log(Level.WARNING, "No se pudieron consultar los reportes.", e);
-                }
-            }
-            onMainThread(() -> callback.accept(reports));
-        });
+        loadPendingReports(limit, rows -> callback.accept(rows == null ? new ArrayList<>() : rows));
+    }
+
+    /** Returns null on a storage error, so command callers can distinguish it from an empty queue. */
+    public void loadPendingReports(int limit, Consumer<List<ReportRow>> callback) {
+        withStorageResult(db -> ReportRepository.pending(db, limit),
+                null, "No se pudieron consultar los reportes.", callback);
     }
 
     public void resolveReport(int reportId, String resolvedByName, Consumer<Boolean> callback) {
@@ -614,58 +642,64 @@ public class StorageManager {
                 result -> { if (callback != null) callback.accept(Boolean.TRUE.equals(result)); });
     }
 
+    private record ReportDecision(String owner, boolean changed) { }
+
     public void decideReport(int id, String name, ReportRepository.State state, Consumer<Boolean> callback) {
-        worker.execute(() -> {
-            try {
-                String owner = ReportRepository.owner(connection,id);
-                boolean changed = ReportRepository.decide(connection, id, name, state);
-                onMainThread(() -> {
-                    callback.accept(changed);
-                    if (changed) com.freddyold.fstaffcore.reports.ReportStatus.notifyOwner(
-                            plugin,owner,id,state == ReportRepository.State.RESOLVED);
-                });
-            } catch (SQLException error) {
-                plugin.getLogger().log(Level.WARNING, "No se pudo cerrar el reporte.", error);
-                onMainThread(() -> callback.accept(null));
+        withStorageResult(db -> {
+            String owner = ReportRepository.owner(db, id);
+            boolean changed = ReportRepository.decide(db, id, name, state);
+            return new ReportDecision(owner, changed);
+        }, null, "No se pudo cerrar el reporte.", decision -> {
+            callback.accept(decision == null ? null : decision.changed());
+            if (decision != null && decision.changed()) {
+                com.freddyold.fstaffcore.reports.ReportStatus.notifyOwner(
+                        plugin, decision.owner(), id, state == ReportRepository.State.RESOLVED);
             }
         });
     }
 
     public void ownReports(String author, int id, Consumer<List<ReportRepository.Receipt>> callback) {
-        worker.execute(() -> {
-            try {
-                var rows = ReportRepository.receipts(connection, author, id);
-                onMainThread(() -> callback.accept(rows));
-            } catch (SQLException error) {
-                plugin.getLogger().log(Level.WARNING,"Error consultando comprobantes",error);
-                onMainThread(() -> callback.accept(null));
-            }
-        });
+        withStorageResult(db -> ReportRepository.receipts(db, author, id),
+                null, "Error consultando comprobantes.", callback);
+    }
+
+    public void personalReportPage(java.util.UUID reporter, ReportRepository.State state, int page,
+                                   Consumer<OwnReportRepository.Page> callback) {
+        withStorageResult(db -> OwnReportRepository.page(db, reporter.toString(), state, page),
+                null, "Error consultando comprobantes.", callback);
+    }
+
+    public void personalReportDetail(java.util.UUID reporter, int id,
+                                     Consumer<java.util.Optional<OwnReportRepository.Detail>> callback) {
+        withStorageResult(db -> OwnReportRepository.detail(db, reporter.toString(), id),
+                null, "Error consultando un comprobante.", callback);
+    }
+
+    public void personalReportSummary(java.util.UUID reporter, Consumer<OwnReportRepository.Counts> callback) {
+        withStorageResult(db -> OwnReportRepository.summary(db, reporter.toString()),
+                null, "Error consultando el resumen personal de reportes.", callback);
     }
 
     public void reportSummary(Consumer<ReportRepository.Summary> callback) {
-        worker.execute(() -> {
-            try {
-                var summary = ReportRepository.summary(connection);
-                onMainThread(() -> callback.accept(summary));
-            } catch (SQLException error) {
-                plugin.getLogger().log(Level.WARNING,"Error consultando resumen",error);
-                onMainThread(() -> callback.accept(null));
-            }
-        });
+        withStorageResult(ReportRepository::summary, null, "Error consultando resumen.", callback);
     }
 
     public void reportPage(ReportRepository.State state, boolean oldest, String filter,
                            int number, Consumer<ReportRepository.Page> callback) {
-        worker.execute(() -> {
-            try {
-                var page = ReportRepository.page(connection, state, oldest, filter, number);
-                onMainThread(() -> callback.accept(page));
-            } catch (SQLException error) {
-                plugin.getLogger().log(Level.WARNING, "No se pudo cargar la bandeja.", error);
-                onMainThread(() -> callback.accept(null));
-            }
-        });
+        reportPage(state, oldest, filter, number, 0, null, callback);
+    }
+
+    public void reportPage(ReportRepository.State state, boolean oldest, String filter, int number,
+                           long createdSince, Set<Integer> bookmarkedIds, Consumer<ReportRepository.Page> callback) {
+        reportPage(state, oldest, filter, number, createdSince, bookmarkedIds, null, callback);
+    }
+
+    public void reportPage(ReportRepository.State state, boolean oldest, String filter, int number,
+                           long createdSince, Set<Integer> bookmarkedIds, java.util.UUID target, Consumer<ReportRepository.Page> callback) {
+        Set<Integer> ids=bookmarkedIds==null ? null : Set.copyOf(bookmarkedIds);
+        withStorageResult(db -> ReportRepository.page(db, state, oldest, filter, number, createdSince, ids,
+                target == null ? null : target.toString()),
+                null, "No se pudo cargar la bandeja.", callback);
     }
 
     /** One pending report: who reported whom, why, and when. */
@@ -1010,56 +1044,6 @@ public class StorageManager {
     }
 
     /**
-     * Records this player connecting from this IP (first_seen kept, last_seen
-     * bumped every time). Used only for alt-account detection - see
-     * queryOtherPlayersOnIp - never displayed as "current live location".
-     */
-    public void recordPlayerIp(String playerUuid, String playerName, String ip) {
-        worker.execute(() -> {
-            if (connection == null) {
-                return;
-            }
-            String sql = """
-                    INSERT INTO player_ips (player_uuid, player_name, ip, first_seen, last_seen) VALUES (?, ?, ?, ?, ?)
-                    ON CONFLICT(player_uuid, ip) DO UPDATE SET last_seen = excluded.last_seen, player_name = excluded.player_name
-                    """;
-            try (var statement = connection.prepareStatement(sql)) {
-                long now = System.currentTimeMillis();
-                statement.setString(1, playerUuid);
-                statement.setString(2, playerName);
-                statement.setString(3, ip);
-                statement.setLong(4, now);
-                statement.setLong(5, now);
-                statement.executeUpdate();
-            } catch (SQLException e) {
-                plugin.getLogger().log(Level.WARNING, "No se pudo registrar la IP del jugador.", e);
-            }
-        });
-    }
-
-    /** Every OTHER player who has ever connected from this IP - the core of alt-account detection. */
-    public void queryOtherPlayersOnIp(String ip, String excludingUuid, Consumer<List<String>> callback) {
-        worker.execute(() -> {
-            List<String> names = new java.util.ArrayList<>();
-            if (connection != null) {
-                String sql = "SELECT DISTINCT player_name FROM player_ips WHERE ip = ? AND player_uuid != ?";
-                try (var statement = connection.prepareStatement(sql)) {
-                    statement.setString(1, ip);
-                    statement.setString(2, excludingUuid);
-                    try (var results = statement.executeQuery()) {
-                        while (results.next()) {
-                            names.add(results.getString("player_name"));
-                        }
-                    }
-                } catch (SQLException e) {
-                    plugin.getLogger().log(Level.WARNING, "No se pudo consultar jugadores con la misma IP.", e);
-                }
-            }
-            onMainThread(() -> callback.accept(names));
-        });
-    }
-
-    /**
      * Checks whether this account OR this IP has already triggered the given
      * one-time easter egg. Checking both is what makes it genuinely "one per
      * person" instead of just "one per account" - an alt account on the same
@@ -1069,14 +1053,8 @@ public class StorageManager {
         worker.execute(() -> {
             boolean found = false;
             if (connection != null) {
-                String sql = "SELECT 1 FROM easter_egg_triggers WHERE easter_egg_id = ? AND (player_uuid = ? OR player_ip = ?) LIMIT 1";
-                try (var statement = connection.prepareStatement(sql)) {
-                    statement.setString(1, easterEggId);
-                    statement.setString(2, playerUuid);
-                    statement.setString(3, playerIp);
-                    try (var results = statement.executeQuery()) {
-                        found = results.next();
-                    }
+                try {
+                    found = EasterEggRepository.hasTriggered(connection, easterEggId, playerUuid, playerIp);
                 } catch (SQLException e) {
                     plugin.getLogger().log(Level.WARNING, "No se pudo consultar el easter egg " + easterEggId + ".", e);
                 }
@@ -1091,13 +1069,8 @@ public class StorageManager {
             if (connection == null) {
                 return;
             }
-            String sql = "INSERT INTO easter_egg_triggers (easter_egg_id, player_uuid, player_ip, triggered_at) VALUES (?, ?, ?, ?)";
-            try (var statement = connection.prepareStatement(sql)) {
-                statement.setString(1, easterEggId);
-                statement.setString(2, playerUuid);
-                statement.setString(3, playerIp);
-                statement.setLong(4, System.currentTimeMillis());
-                statement.executeUpdate();
+            try {
+                EasterEggRepository.record(connection, easterEggId, playerUuid, playerIp, System.currentTimeMillis());
             } catch (SQLException e) {
                 plugin.getLogger().log(Level.WARNING, "No se pudo guardar el disparo del easter egg " + easterEggId + ".", e);
             }
@@ -1144,19 +1117,13 @@ public class StorageManager {
         });
     }
 
-    /** How many different people have ever triggered this easter egg - used by /fs credits. */
+    /** How many triggers have been recorded for this easter egg - used by /fs credits. */
     public void countEasterEggTriggers(String easterEggId, Consumer<Integer> callback) {
         worker.execute(() -> {
             int count = 0;
             if (connection != null) {
-                String sql = "SELECT COUNT(*) AS cnt FROM easter_egg_triggers WHERE easter_egg_id = ?";
-                try (var statement = connection.prepareStatement(sql)) {
-                    statement.setString(1, easterEggId);
-                    try (var results = statement.executeQuery()) {
-                        if (results.next()) {
-                            count = results.getInt("cnt");
-                        }
-                    }
+                try {
+                    count = EasterEggRepository.count(connection, easterEggId);
                 } catch (SQLException e) {
                     plugin.getLogger().log(Level.WARNING, "No se pudo contar disparos del easter egg " + easterEggId + ".", e);
                 }
